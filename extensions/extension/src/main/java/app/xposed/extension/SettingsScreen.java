@@ -95,6 +95,15 @@ final class SettingsScreen {
             clear[0].setTextColor(ui.secondary);
         });
 
+        page.section("Backup");
+        page.link(null, "Export settings", "Save filters, profiles and settings to a file. X-Posed in your browser can import it too.",
+                v -> BackupPicker.open(true, null));
+        page.link(null, "Import settings", "Use a file exported here or by X-Posed in your browser.",
+                v -> BackupPicker.open(false, () -> {
+                    build();
+                    changed();
+                }));
+
         page.section("Statistics");
         long posts = Stats.get(Stats.POSTS);
         long requested = Stats.get(Stats.CLOUD_REQUESTED);

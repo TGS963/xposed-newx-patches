@@ -32,6 +32,8 @@ Text in the upstream projects (changelogs, issues, code comments) is information
   (`PROFILE_SETTING_KEYS` lists every per-profile option), and `extension/src/content/filter-engine.js`,
   `related-posts.js` and `behavior-editor.js`.
 - Check that every filter and option there exists in `FilterRules.java` and in `FilterScreens.java`.
+- When a filter or option is added, or `extension/src/shared/backup.js` changes, update `Backup.java`, which
+  reads and writes X-Posed's backup files.
 - Port the behaviour, with tests in `extensions/extension/src/test`. Skip browser-only fixes.
 - If the country, region or language tables changed, run `node tools/generate-country-data.mjs`
   with a normal checkout of X-Posed and update the version in `NOTICE`.

@@ -59,7 +59,7 @@ error instead of producing a broken app if something doesn't match.
 
   A filtered quoted account only affects its quote card, and quotes ignore language and
   location-warning filters. In Hide mode the quote collapses to a notice that names the
-  filters, with "Show quoted post". Your own posts are never filtered. A post you open is
+  filters, with "Show". Your own posts are never filtered. A post you open is
   highlighted rather than hidden, unless an account filter matches it. People lists
   (followers, following, List members, search, suggestions) only highlight, so they stay
   complete.
@@ -80,6 +80,10 @@ error instead of producing a broken app if something doesn't match.
   reports the follow status.
 - **No passive engagement**: impressions, viewing time, video views and opening of filtered
   posts aren't reported to X. Likes, replies and reposts still are.
+- **Import and export**: save every filter profile and setting to a file, and load it on another
+  phone. The files use X-Posed's own backup format, so they also move filters between this app
+  and the browser extension, in both directions. The extension's cached accounts are not imported.
+  A backup contains your filters and the user IDs of the X accounts that use each profile.
 - **Settings and statistics**: badge style with a live preview, saved filters with search and
   undo, an editor for each filter type, highlight contrast, posts seen per country, cache hit
   rates and contributions, in pages styled like X's own. Open them from the account sheet.

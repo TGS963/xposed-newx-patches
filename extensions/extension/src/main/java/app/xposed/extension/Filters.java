@@ -142,6 +142,16 @@ final class Filters {
         return s.profiles.get(activeId(s));
     }
 
+    /** Every profile, for a backup. */
+    static State all() {
+        return state();
+    }
+
+    /** Replaces every profile with an imported backup's. */
+    static synchronized void replace(State imported) {
+        save(imported);
+    }
+
     static List<Profile> profiles() {
         return new ArrayList<>(state().profiles.values());
     }

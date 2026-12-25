@@ -125,10 +125,10 @@ Compared against X-Posed 5.2.0 (commit b7cfcbd, 2026-12-22). Not tested on a dev
 - [ ] Show the cache's total size from =GET /stats=.
 - [ ] "Sync local cache to cloud": upload the local cache in batches of 25.
 
-* TODO Data and settings [0/10]
-- [ ] Export and import a backup: settings, filter profiles and lists, Always Show,
-  community-cache preference and the local account cache. Skip invalid or outdated cache
-  entries on import. Upstream: =shared/backup.js= (format 2.5).
+* TODO Data and settings [1/11]
+- [X] Export and import a backup: settings, filter profiles and lists, Always Show and the
+  community-cache preference, in X-Posed's format 2.5 (=shared/backup.js=).
+- [ ] Include the local account cache in backups. Skip invalid or outdated entries on import.
 - [ ] Show the number of cached accounts and the cache duration next to "Clear cached
   accounts".
 - [ ] Raise the local cache limit to 50,000 accounts. It is 20,000 here, and the whole store
