@@ -120,7 +120,7 @@ image server. "Open in X" opens X's own composer and posts nothing by itself.
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v5.1.0-dev.1](https://github.com/TGS963/xposed-newx-patches/releases/tag/v5.1.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
+> **[v5.1.0-dev.2](https://github.com/TGS963/xposed-newx-patches/releases/tag/v5.1.0-dev.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
 <details open>
 <summary>📦 NewX&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>

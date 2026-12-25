@@ -1,3 +1,13 @@
+## [5.1.0-dev.2](https://github.com/TGS963/xposed-newx-patches/compare/v5.1.0-dev.1...v5.1.0-dev.2) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* put the reason and button of a hidden quote on one line ([a24b793](https://github.com/TGS963/xposed-newx-patches/commit/a24b7935a130aeb9e18922f919baf386eb036100))
+
+### ✨ New Features
+
+* import and export settings in X-Posed's backup format ([11eddaf](https://github.com/TGS963/xposed-newx-patches/commit/11eddaf5abb26a7141a28319d7f782f4cd320966))
+
 ## [5.1.0-dev.1](https://github.com/TGS963/xposed-newx-patches/compare/v5.0.1...v5.1.0-dev.1) (2026-12-25)
 
 ### ✨ New Features
