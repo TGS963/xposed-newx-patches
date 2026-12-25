@@ -73,7 +73,7 @@ final class Placeholders {
             if (Filters.rules().repliesOnly && !PostFilters.quoteInScope(ModelBridge.postId(post), composer)) return false;
             int reasons = Verdicts.forPost(user, handle, userId, null, true);
             if (PostFilters.action(reasons, composer, false) != Filters.Action.HIDE) return false;
-            notice = notice("q", ModelBridge.postId(post), reasons, "Quoted post hidden\n", "Show quoted post");
+            notice = notice("q", ModelBridge.postId(post), reasons, quotePrefix(reasons), "Show");
             if (notice == null) return false;
             fill = ComposeBridge.fillMaxWidth(modifier);
         } catch (Throwable t) {
@@ -113,6 +113,15 @@ final class Placeholders {
         }
         ComposeBridge.notice(notice.message, notice.cta, NO_LINKS, fill, notice.reveal, composer);
         return true;
+    }
+
+    /**
+     * X sets the call to action right after the message, however short its lines are. A single
+     * short filter shares the line with the text; longer ones go below it, so they don't
+     * squeeze the call to action.
+     */
+    static String quotePrefix(int reasons) {
+        return "Quoted post hidden" + (FilterMatcher.Reason.summary(reasons).length() <= 12 ? " \u00B7 " : "\n");
     }
 
     /** The quoted post's author when it is shown in this post, else the walk over known relations. */
