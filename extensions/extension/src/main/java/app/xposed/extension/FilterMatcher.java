@@ -23,7 +23,9 @@ final class FilterMatcher {
         HANDLE_DIGITS("Digits in handle"),
         NAME_DIGITS("Digits in display name"),
         LOCATION_WARNING("Location warning"),
-        LANGUAGE("Post language");
+        LANGUAGE("Post language"),
+        ACCOUNT_AGE("Account age"),
+        DEFAULT_AVATAR("Default profile picture");
 
         final String label;
         final int bit = 1 << ordinal();
@@ -69,7 +71,40 @@ final class FilterMatcher {
         }
     }
 
+    /**
+     * Set beside {@link Reason#COUNTRY} when the matched country has its own Hide or Highlight.
+     * Not reasons themselves: they never appear without COUNTRY and have no label.
+     */
+    static final int COUNTRY_HIDE = 1 << 30, COUNTRY_HIGHLIGHT = 1 << 29;
+
+    private static final long DAY_MS = 24L * 60 * 60 * 1000;
+    /** X opened in March 2006; earlier join dates are malformed. */
+    private static final long EARLIEST_JOIN_MS = 1136073600000L;
+    private static final String DEFAULT_AVATARS = "https://abs.twimg.com/sticky/default_profile_images/";
+
     private FilterMatcher() {
+    }
+
+    /**
+     * Whether matching posts are highlighted rather than hidden. A country's own Hide always
+     * wins. Its own Highlight beats regions that cover it, but not another filter that matched
+     * as well: then the general mode decides, as in X-Posed's matchedCountryAction.
+     */
+    static boolean highlights(int reasons, boolean general) {
+        if ((reasons & COUNTRY_HIDE) != 0) return false;
+        int location = Reason.COUNTRY.bit | Reason.REGION.bit | COUNTRY_HIGHLIGHT;
+        return (reasons & COUNTRY_HIGHLIGHT) != 0 && (reasons & ~location) == 0 || general;
+    }
+
+    /** Whole days since an account joined X, or -1 when the date is unknown or malformed. */
+    static int ageDays(long createdAt, long now) {
+        if (createdAt < EARLIEST_JOIN_MS || createdAt > now + DAY_MS) return -1;
+        return (int) Math.max(0, (now - createdAt) / DAY_MS);
+    }
+
+    /** X serves its default profile picture from one fixed place for every account. */
+    static boolean isDefaultAvatar(String url) {
+        return url != null && url.startsWith(DEFAULT_AVATARS);
     }
 
     /** Reasons a quoted account is exempt from: they are left to the enclosing post, as in X-Posed. */
@@ -112,7 +147,15 @@ final class FilterMatcher {
         if (rules.isEmpty() || who == null || exempt(rules, who)) return 0;
         int reasons = 0;
         if (who.userId != 0 && rules.accounts.containsKey(who.userId)) reasons |= Reason.ACCOUNT.bit;
-        if (info != null) reasons |= location(rules, info.country(sources.deviceCountry));
+        if (info != null && (!rules.verifiedLocationsOnly || who.verified)) {
+            reasons |= location(rules, info.country(sources.deviceCountry));
+        }
+        if (rules.maxAgeDays > 0) {
+            int age = ageDays(who.createdAt, System.currentTimeMillis());
+            if (age < 0 && info != null) age = ageDays(info.details.createdAt, System.currentTimeMillis());
+            if (age >= 0 && age < rules.maxAgeDays) reasons |= Reason.ACCOUNT_AGE.bit;
+        }
+        if (rules.defaultAvatar && who.defaultAvatar) reasons |= Reason.DEFAULT_AVATAR.bit;
         if (!rules.labels.isEmpty() && hasLabel(rules, who)) reasons |= Reason.LABEL.bit;
         if (rules.minFollowing > 0 && who.following >= rules.minFollowing) reasons |= Reason.FOLLOWING.bit;
         if (rules.minPosts > 0 && who.posts >= rules.minPosts) reasons |= Reason.POSTS.bit;
@@ -146,7 +189,9 @@ final class FilterMatcher {
         if (location == null || rules.locationKeys.isEmpty()) return 0;
         String key = Countries.canonicalKey(location);
         if (rules.locationKeys.contains(key)) {
-            return Countries.region(location) != null ? Reason.REGION.bit : Reason.COUNTRY.bit;
+            if (Countries.region(location) != null) return Reason.REGION.bit;
+            Boolean own = rules.countryActions.get(key);
+            return Reason.COUNTRY.bit | (own == null ? 0 : own ? COUNTRY_HIGHLIGHT : COUNTRY_HIDE);
         }
         return rules.coveredCountries.contains(key) ? Reason.REGION.bit : 0;
     }

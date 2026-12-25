@@ -139,3 +139,6 @@ devenv.local.yaml
 
 # Target APKs
 *.apkm
+
+# Copies of the followed projects, made by tools/check-upstreams.mjs
+/.upstreams/

@@ -28,8 +28,8 @@ final class FilterRules {
     static final String PARODY = "parody", COMMENTARY = "commentary", FAN = "fan", GOVERNMENT = "government";
     /** X's account labels in the order the editor lists them. */
     static final List<String> LABELS = Collections.unmodifiableList(Arrays.asList(PARODY, COMMENTARY, FAN, GOVERNMENT));
-    static final int MAX_HANDLE_DIGITS = 15, MAX_NAME_DIGITS = 50;
-    private static final int MAX_ITEMS = 5000, MAX_TERM = 200;
+    static final int MAX_HANDLE_DIGITS = 15, MAX_NAME_DIGITS = 50, MAX_AGE_DAYS = 7300;
+    private static final int MAX_ITEMS = 10000, MAX_TERM = 200;
     private static final int VERSION = 1;
 
     static final FilterRules EMPTY = new Builder().build();
@@ -38,6 +38,10 @@ final class FilterRules {
     final List<String> locations;
     /** Region key to the country keys it also covers. A missing region means its label only. */
     final Map<String, List<String>> regionCountries;
+    /** Country key to true for Highlight or false for Hide. A missing country follows {@link #highlight}. */
+    final Map<String, Boolean> countryActions;
+    /** Country and region filters match only accounts with a checkmark. */
+    final boolean verifiedLocationsOnly;
     /** User id to the handle last seen for it, for display; "" when unknown. */
     final Map<Long, String> accounts;
     final List<String> names, bios, affiliations;
@@ -46,6 +50,10 @@ final class FilterRules {
     final Set<String> labels, languages;
     final long minFollowing, minPosts;
     final int minHandleDigits, minNameDigits;
+    /** Accounts that joined X fewer than this many days ago; 0 is off. */
+    final int maxAgeDays;
+    /** Accounts that still use X's default profile picture. */
+    final boolean defaultAvatar;
     /** Filter accounts whose location X marks as possibly inaccurate. */
     final boolean warnedAccounts;
     final boolean bioMatchesLocation, linksMatchLocation;
@@ -59,6 +67,8 @@ final class FilterRules {
     final boolean highlightInLists;
     /** Hide replies and quotes of filtered posts, with "Show post", in either mode. */
     final boolean hideRelatedPosts;
+    /** Every filter applies only to replies below the post the user opened. */
+    final boolean repliesOnly;
 
     final Set<String> locationKeys, coveredCountries, domains, urls;
     final String[] nameTerms, bioTerms, affiliationTerms;
@@ -74,6 +84,10 @@ final class FilterRules {
         }
         regionCountries = Collections.unmodifiableMap(selections);
         coveredCountries = Collections.unmodifiableSet(covered);
+        Map<String, Boolean> actions = new TreeMap<>(b.countryActions);
+        actions.keySet().retainAll(locationKeys);
+        countryActions = Collections.unmodifiableMap(actions);
+        verifiedLocationsOnly = b.verifiedLocationsOnly;
         accounts = Collections.unmodifiableMap(new LinkedHashMap<>(b.accounts));
         names = Collections.unmodifiableList(new ArrayList<>(b.names.values()));
         bios = Collections.unmodifiableList(new ArrayList<>(b.bios.values()));
@@ -92,6 +106,8 @@ final class FilterRules {
         minPosts = b.minPosts;
         minHandleDigits = b.minHandleDigits;
         minNameDigits = b.minNameDigits;
+        maxAgeDays = b.maxAgeDays;
+        defaultAvatar = b.defaultAvatar;
         warnedAccounts = b.warnedAccounts;
         bioMatchesLocation = b.bioMatchesLocation;
         linksMatchLocation = b.linksMatchLocation;
@@ -100,13 +116,15 @@ final class FilterRules {
         highlight = b.highlight;
         highlightInLists = b.highlightInLists;
         hideRelatedPosts = b.hideRelatedPosts;
+        repliesOnly = b.repliesOnly;
     }
 
     /** Number of separate filters, as the saved-filters list shows them; Always Show is not counted. */
     int size() {
         return locations.size() + accounts.size() + names.size() + bios.size() + affiliations.size() + links.size()
                 + labels.size() + languages.size() + (minFollowing > 0 ? 1 : 0) + (minPosts > 0 ? 1 : 0)
-                + (minHandleDigits > 0 ? 1 : 0) + (minNameDigits > 0 ? 1 : 0) + (warnedAccounts ? 1 : 0);
+                + (minHandleDigits > 0 ? 1 : 0) + (minNameDigits > 0 ? 1 : 0) + (maxAgeDays > 0 ? 1 : 0) + (defaultAvatar ? 1 : 0)
+                + (warnedAccounts ? 1 : 0);
     }
 
     /** True when no filter is saved; Always Show alone filters nothing. */
@@ -126,6 +144,8 @@ final class FilterRules {
         Builder b = new Builder();
         for (String location : locations) b.addLocation(location);
         for (Map.Entry<String, List<String>> e : regionCountries.entrySet()) b.setRegionCountries(e.getKey(), e.getValue());
+        b.countryActions.putAll(countryActions);
+        b.verifiedLocationsOnly = verifiedLocationsOnly;
         b.accounts.putAll(accounts);
         for (String s : names) b.addName(s);
         for (String s : bios) b.addBio(s);
@@ -137,6 +157,8 @@ final class FilterRules {
         b.minPosts = minPosts;
         b.minHandleDigits = minHandleDigits;
         b.minNameDigits = minNameDigits;
+        b.maxAgeDays = maxAgeDays;
+        b.defaultAvatar = defaultAvatar;
         b.warnedAccounts = warnedAccounts;
         b.bioMatchesLocation = bioMatchesLocation;
         b.linksMatchLocation = linksMatchLocation;
@@ -145,6 +167,7 @@ final class FilterRules {
         b.highlight = highlight;
         b.highlightInLists = highlightInLists;
         b.hideRelatedPosts = hideRelatedPosts;
+        b.repliesOnly = repliesOnly;
         return b;
     }
 
@@ -158,6 +181,10 @@ final class FilterRules {
                 selections.put(e.getKey(), new JSONArray(e.getValue()));
             }
             o.put("regionCountries", selections);
+            JSONObject actions = new JSONObject();
+            for (Map.Entry<String, Boolean> e : countryActions.entrySet()) actions.put(e.getKey(), e.getValue() ? "highlight" : "hide");
+            o.put("countryActions", actions);
+            o.put("verifiedLocationsOnly", verifiedLocationsOnly);
             JSONObject ids = new JSONObject();
             for (Map.Entry<Long, String> e : accounts.entrySet()) ids.put(String.valueOf(e.getKey()), e.getValue());
             o.put("accounts", ids);
@@ -173,12 +200,15 @@ final class FilterRules {
             o.put("minPosts", minPosts);
             o.put("minHandleDigits", minHandleDigits);
             o.put("minNameDigits", minNameDigits);
+            o.put("maxAgeDays", maxAgeDays);
+            o.put("defaultAvatar", defaultAvatar);
             o.put("warned", warnedAccounts);
             o.put("alwaysShow", new JSONArray(alwaysShow));
             o.put("alwaysShowFollowing", alwaysShowFollowing);
             o.put("highlight", highlight);
             o.put("highlightInLists", highlightInLists);
             o.put("hideRelated", hideRelatedPosts);
+            o.put("repliesOnly", repliesOnly);
             return o.toString();
         } catch (JSONException e) {
             throw new IllegalStateException(e);
@@ -206,6 +236,15 @@ final class FilterRules {
                 b.setRegionCountries(region, strings(selections.optJSONArray(region)));
             }
         }
+        JSONObject actions = o.optJSONObject("countryActions");
+        if (actions != null) {
+            for (Iterator<String> it = actions.keys(); it.hasNext(); ) {
+                String country = it.next();
+                String action = actions.optString(country, "");
+                if (action.equals("hide") || action.equals("highlight")) b.setCountryAction(country, action.equals("highlight"));
+            }
+        }
+        b.verifiedLocationsOnly = o.optBoolean("verifiedLocationsOnly", false);
         JSONObject ids = o.optJSONObject("accounts");
         if (ids != null) {
             for (Iterator<String> it = ids.keys(); it.hasNext(); ) {
@@ -226,6 +265,8 @@ final class FilterRules {
         b.setMinPosts(o.optLong("minPosts", 0));
         b.setMinHandleDigits(o.optInt("minHandleDigits", 0));
         b.setMinNameDigits(o.optInt("minNameDigits", 0));
+        b.setMaxAgeDays(o.optInt("maxAgeDays", 0));
+        b.defaultAvatar = o.optBoolean("defaultAvatar", false);
         b.warnedAccounts = o.optBoolean("warned", false);
         b.bioMatchesLocation = o.optBoolean("bioLocation", false);
         b.linksMatchLocation = o.optBoolean("linksLocation", false);
@@ -234,6 +275,7 @@ final class FilterRules {
         b.highlight = o.optBoolean("highlight", true);
         b.highlightInLists = o.optBoolean("highlightInLists", false);
         b.hideRelatedPosts = o.optBoolean("hideRelated", false);
+        b.repliesOnly = o.optBoolean("repliesOnly", false);
         return b.build();
     }
 
@@ -252,6 +294,7 @@ final class FilterRules {
         /** Canonical key to the spelling saved. */
         private final Map<String, String> locations = new LinkedHashMap<>();
         private final Map<String, Set<String>> regionCountries = new TreeMap<>();
+        private final Map<String, Boolean> countryActions = new TreeMap<>();
         private final Map<Long, String> accounts = new LinkedHashMap<>();
         /** Folded term to the text as entered. */
         private final Map<String, String> names = new LinkedHashMap<>(), bios = new LinkedHashMap<>(),
@@ -259,7 +302,8 @@ final class FilterRules {
         private final Set<String> links = new LinkedHashSet<>();
         private final Set<String> labels = new TreeSet<>(), languages = new TreeSet<>(), alwaysShow = new TreeSet<>();
         private long minFollowing, minPosts;
-        private int minHandleDigits, minNameDigits;
+        private int minHandleDigits, minNameDigits, maxAgeDays;
+        boolean verifiedLocationsOnly, defaultAvatar, repliesOnly;
         boolean warnedAccounts, bioMatchesLocation, linksMatchLocation, alwaysShowFollowing;
         boolean highlight = true;
         boolean highlightInLists, hideRelatedPosts;
@@ -282,6 +326,19 @@ final class FilterRules {
             String key = Countries.canonicalKey(location);
             locations.remove(key);
             regionCountries.remove(key);
+            countryActions.remove(key);
+        }
+
+        /**
+         * Highlights (true) or hides (false) posts from one filtered country whatever the general
+         * mode is; null follows the general mode. Only countries X-Posed lists can have a choice.
+         */
+        void setCountryAction(String country, Boolean highlight) {
+            String key = Countries.canonicalKey(country);
+            if (highlight == null) countryActions.remove(key);
+            else if (locations.containsKey(key) && Countries.isKnownKey(key) && Countries.region(country) == null) {
+                countryActions.put(key, highlight);
+            }
         }
 
         boolean hasLocation(String location) {
@@ -398,6 +455,10 @@ final class FilterRules {
 
         void setMinNameDigits(int value) {
             minNameDigits = Math.max(0, Math.min(MAX_NAME_DIGITS, value));
+        }
+
+        void setMaxAgeDays(int value) {
+            maxAgeDays = Math.max(0, Math.min(MAX_AGE_DAYS, value));
         }
 
         /** Adds a handle to Always Show; false when it isn't a handle or was already there. */

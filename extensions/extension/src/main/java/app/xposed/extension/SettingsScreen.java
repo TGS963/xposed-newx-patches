@@ -62,7 +62,7 @@ final class SettingsScreen {
         FilterRules rules = Filters.rules();
         page.link(null, "Filter profile", Filters.active().name, v -> FilterScreens.showProfiles(context, this::build));
         page.choice("When a post matches", "Highlighted posts stay readable; hidden posts are removed from timelines. "
-                        + "Saved in the filter profile.", new String[]{"Highlight it", "Hide it"},
+                        + "Countries with their own choice keep it. Saved in the filter profile.", new String[]{"Highlight it", "Hide it"},
                 new String[]{"highlight", "hide"}, rules.highlight ? "highlight" : "hide", picked -> {
                     Filters.edit(b -> b.highlight = picked.equals("highlight"));
                     changed();
@@ -72,7 +72,7 @@ final class SettingsScreen {
                 v -> FilterScreens.showAdd(context, this::build));
         page.link(null, "Always Show", FilterScreens.alwaysShowSummary(Filters.rules()),
                 v -> FilterScreens.showAlwaysShow(context, this::build));
-        page.link(null, "Filter behavior", "Device country and profile details.",
+        page.link(null, "Filter behavior", "Replies only, verified accounts, Lists, device country and profile details.",
                 v -> FilterScreens.showBehavior(context, this::build));
         highlightPreview = mockPost();
         page.add(highlightPreview);
@@ -94,6 +94,15 @@ final class SettingsScreen {
             clear[0].setText("Cleared");
             clear[0].setTextColor(ui.secondary);
         });
+
+        page.section("Backup");
+        page.link(null, "Export settings", "Save filters, profiles and settings to a file. X-Posed in your browser can import it too.",
+                v -> BackupPicker.open(true, null));
+        page.link(null, "Import settings", "Use a file exported here or by X-Posed in your browser.",
+                v -> BackupPicker.open(false, () -> {
+                    build();
+                    changed();
+                }));
 
         page.section("Statistics");
         long posts = Stats.get(Stats.POSTS);

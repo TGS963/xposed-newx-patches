@@ -87,6 +87,7 @@ final class Verdicts {
      * schedules lookups: events arrive in bulk off the main thread.
      */
     static int forEvent(long authorId, long postId) {
+        if (Filters.rules().repliesOnly && !ReplyScope.wasInside(postId)) return 0;
         return forKnownPost(Users.handleFor(authorId), authorId, Observed.language(postId));
     }
 
@@ -133,10 +134,13 @@ final class Verdicts {
     private static FilterSubject subjectOf(Object user, String handle, long userId, Observed.Profile profile) {
         List<String> website = profile != null && profile.website != null
                 ? Collections.singletonList(profile.website) : Collections.emptyList();
+        int verification = ModelBridge.verification(user);
         return new FilterSubject(handle, userId, ModelBridge.displayName(user), ModelBridge.bio(user),
                 profile != null ? profile.location : null, website, links(ModelBridge.bioLinks(user)),
-                ModelBridge.label(user), ModelBridge.verification(user) == ModelBridge.VERIFIED_GOVERNMENT, ModelBridge.affiliation(user),
-                ModelBridge.following(user), profile != null ? profile.posts : -1, ModelBridge.followedByMe(user));
+                ModelBridge.label(user), verification == ModelBridge.VERIFIED_GOVERNMENT, ModelBridge.affiliation(user),
+                ModelBridge.following(user), profile != null ? profile.posts : -1, ModelBridge.followedByMe(user),
+                verification != ModelBridge.NOT_VERIFIED, ModelBridge.instantMillis(ModelBridge.createdAt(user)),
+                FilterMatcher.isDefaultAvatar(ModelBridge.avatarUrl(user)));
     }
 
     private static List<String> links(List<?> entities) {

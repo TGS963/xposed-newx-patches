@@ -142,6 +142,16 @@ final class Filters {
         return s.profiles.get(activeId(s));
     }
 
+    /** Every profile, for a backup. */
+    static State all() {
+        return state();
+    }
+
+    /** Replaces every profile with an imported backup's. */
+    static synchronized void replace(State imported) {
+        save(imported);
+    }
+
     static List<Profile> profiles() {
         return new ArrayList<>(state().profiles.values());
     }
@@ -246,7 +256,7 @@ final class Filters {
     /** What to do with a post that matched these reasons. */
     static Action action(int reasons) {
         if (reasons == 0) return Action.NONE;
-        return rules().highlight ? Action.HIGHLIGHT : Action.HIDE;
+        return FilterMatcher.highlights(reasons, rules().highlight) ? Action.HIGHLIGHT : Action.HIDE;
     }
 
     private static void save(State next) {

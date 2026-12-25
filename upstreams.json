@@ -1,0 +1,42 @@
+{
+  "testedX": [
+    "12.50.0-prod.01",
+    "12.53.0-prod.01"
+  ],
+  "upstreams": {
+    "xposed": {
+      "url": "https://github.com/xaitax/x-account-location-device.git",
+      "why": "the X-Posed browser extension, whose filters and badges are ported here",
+      "version": "v5.2.0",
+      "commit": "b7cfcbd277390e24aabc52fe603131710f319e80",
+      "watch": [
+        "CHANGELOG.md",
+        "extension/src/shared",
+        "extension/src/content"
+      ]
+    },
+    "piko": {
+      "url": "https://github.com/crimera/piko.git",
+      "why": "the main X patches, installed together with these",
+      "version": "v3.13.0-dev.3",
+      "commit": "b83a4094a8c5f29b6df093959d05680b51e655ae",
+      "versionsFile": "patches/src/main/kotlin/app/crimera/patches/newx/utils/Constants.kt",
+      "watch": [
+        "patches/src/main/kotlin/app/crimera/patches/newx",
+        "extensions/newx"
+      ]
+    },
+    "port": {
+      "url": "https://github.com/Sylonin/xposed-newx-patches.git",
+      "why": "the port this fork is based on, which tracks new X versions",
+      "version": "v5.0.1",
+      "commit": "5b30f2099c5b507555ed2e87d1c228c14a565517",
+      "watch": [
+        "patches/src",
+        "extensions",
+        "docs",
+        "tools"
+      ]
+    }
+  }
+}

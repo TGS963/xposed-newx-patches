@@ -99,6 +99,18 @@ compared against X-Posed 4.4.0 (commit 7e93b04, 2026-11-08). Upstream paths are 
   X's composer, or save the image. Nothing is posted without the user. Offer Android's share
   sheet as well.
 
+* DONE Filters added in X-Posed 5.0 and 5.1 [5/5]
+Compared against X-Posed 5.2.0 (commit b7cfcbd, 2026-12-22). Not tested on a device yet.
+- [X] Account age: accounts that joined X within a number of days (1 to 7,300).
+- [X] Default profile picture.
+- [X] Limit location filters to verified accounts.
+- [X] Hide or Highlight per country, over the profile's general mode.
+- [X] Filter only replies in open threads.
+
+* TODO Badges added in X-Posed 5.1 [0/2]
+- [ ] Region badges that show the matching side of the globe. Check what the port shows today.
+- [ ] Short region labels such as SEA, as a display setting.
+
 * TODO Statistics [0/4]
 - [ ] Count each filtered post once across app restarts. Posts are only deduplicated within one
   session today.
@@ -113,10 +125,10 @@ compared against X-Posed 4.4.0 (commit 7e93b04, 2026-11-08). Upstream paths are 
 - [ ] Show the cache's total size from =GET /stats=.
 - [ ] "Sync local cache to cloud": upload the local cache in batches of 25.
 
-* TODO Data and settings [0/10]
-- [ ] Export and import a backup: settings, filter profiles and lists, Always Show,
-  community-cache preference and the local account cache. Skip invalid or outdated cache
-  entries on import. Upstream: =shared/backup.js= (format 2.5).
+* TODO Data and settings [1/11]
+- [X] Export and import a backup: settings, filter profiles and lists, Always Show and the
+  community-cache preference, in X-Posed's format 2.5 (=shared/backup.js=).
+- [ ] Include the local account cache in backups. Skip invalid or outdated entries on import.
 - [ ] Show the number of cached accounts and the cache duration next to "Clear cached
   accounts".
 - [ ] Raise the local cache limit to 50,000 accounts. It is 20,000 here, and the whole store

@@ -34,6 +34,12 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # A failing filter test stops the release.
+      - name: Test filters
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :extensions:extension:testDebugUnitTest --no-daemon
+
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release
