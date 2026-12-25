@@ -30,7 +30,8 @@ public class BackupTest {
         FilterRules.Builder b = new FilterRules.Builder();
         b.addLocation("Germany");
         b.addLocation("Japan");
-        b.addLocation("Atlantis");
+        // X-Posed saves a place it does not know in lowercase; known ones get their name back.
+        b.addLocation("atlantis");
         // Backups list countries, then regions.
         b.addLocation("South Asia");
         b.setRegionCountries("South Asia", Arrays.asList("India", "Nepal"));
