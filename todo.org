@@ -100,7 +100,7 @@ compared against X-Posed 4.4.0 (commit 7e93b04, 2026-11-08). Upstream paths are 
   sheet as well.
 
 * DONE Filters added in X-Posed 5.0 and 5.1 [5/5]
-Compared against X-Posed 5.2.0 (commit b7cfcbd, 2026-12-22). Not tested on a device yet.
+Compared against X-Posed 5.2.0 (commit b7cfcbd, 2026-12-22). Tried on a phone in 5.1.0-dev.2.
 - [X] Account age: accounts that joined X within a number of days (1 to 7,300).
 - [X] Default profile picture.
 - [X] Limit location filters to verified accounts.

@@ -16,7 +16,8 @@ https://morphe.software/add-source?github=TGS963/xposed-newx-patches
 Then patch the NewX APKM from APKMirror, version 12.50.0-prod.01 or newer. The patch refuses
 older versions. Before this fork, 12.53.0-prod.01 was tested on its own and together with
 [piko](https://github.com/crimera/piko) 3.13.0-dev.3, and 12.50.0-prod.01 together with piko
-3.13.0-dev.1. The filters added in this fork have not been tested on a device yet. piko's "NewX: Hide premium upsell" fails on 12.53, so turn it off there. piko
+3.13.0-dev.1. The filters added in this fork, and settings import and export, have been tried on a
+phone. piko's "NewX: Hide premium upsell" fails on 12.53, so turn it off there. piko
 now contains the NewX patches of the archived piko-newx. Newer versions have not been tested.
 The patch finds X's code by its structure, not by its obfuscated names, and stops with an
 error instead of producing a broken app if something doesn't match.
