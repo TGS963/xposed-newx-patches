@@ -1,3 +1,9 @@
+## [5.2.0-dev.2](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.1...v5.2.0-dev.2) (2026-12-25)
+
+### ✨ New Features
+
+* show blocked posts in the timeline, with reposts, videos and GIFs ([adbb0df](https://github.com/TGS963/xposed-newx-patches/commit/adbb0df831b903b42a2e42411d51cc938c458089))
+
 ## [5.2.0-dev.1](https://github.com/TGS963/xposed-newx-patches/compare/v5.1.0...v5.2.0-dev.1) (2026-12-25)
 
 ### ✨ New Features
