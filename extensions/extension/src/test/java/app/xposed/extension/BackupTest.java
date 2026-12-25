@@ -126,6 +126,15 @@ public class BackupTest {
     }
 
     @Test
+    public void namesOfFilteredAccountsAreKeptWhenTheBackupHasNone() {
+        String json = "{\"version\":\"5.2.0\",\"profiles\":{\"version\":1,\"profiles\":[{\"id\":\"default\",\"name\":\"Default\","
+                + "\"settings\":{},\"filters\":{\"blockedAccounts\":[\"44196397\",\"5\"]}}]}}";
+        Map<Long, String> accounts = Backup.read(json, state(FilterRules.EMPTY, full()), "default").filters.rules("default").accounts;
+        assertEquals("someone", accounts.get(44196397L));
+        assertEquals("", accounts.get(5L));
+    }
+
+    @Test
     public void otherFilesAreRefused() {
         for (String text : new String[]{"", "hello", "[]", "{}", "{\"settings\":{\"showFlags\":true}}", "{\"version\":1}"}) {
             try {

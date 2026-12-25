@@ -137,7 +137,7 @@ final class Backup {
         if (contrast != null) result.settings.put(Settings.HIGHLIGHT_CONTRAST, contrast);
         if (o.opt("cloudCacheEnabled") instanceof Boolean) result.settings.put(Settings.COMMUNITY_CACHE, o.opt("cloudCacheEnabled"));
 
-        JSONObject handles = object(android, "handles");
+        JSONObject handles = handles(object(android, "handles"), current);
         JSONObject saved = o.optJSONObject("profiles");
         JSONArray profiles = saved == null ? null : saved.optJSONArray("profiles");
         if (profiles != null && profiles.length() > 0) {
@@ -152,6 +152,25 @@ final class Backup {
             throw new IllegalArgumentException("This backup has no settings or filters.");
         }
         return result;
+    }
+
+    /** The backup's names for account filters. X-Posed saves ids only, so names known here fill the gaps. */
+    private static JSONObject handles(JSONObject saved, Filters.State current) {
+        try {
+            JSONObject all = new JSONObject();
+            for (Filters.Profile p : current.profiles.values()) {
+                for (Map.Entry<Long, String> e : p.rules.accounts.entrySet()) {
+                    if (!e.getValue().isEmpty()) all.put(String.valueOf(e.getKey()), e.getValue());
+                }
+            }
+            for (Iterator<String> it = saved.keys(); it.hasNext(); ) {
+                String id = it.next();
+                all.put(id, saved.optString(id, ""));
+            }
+            return all;
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Rebuilds the profiles in the form {@link Filters#parse} reads, which checks ids and names. */
