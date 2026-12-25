@@ -313,4 +313,12 @@ public final class ModelBridge {
     public static String operationName(Object operation) {
         throw notPatched();
     }
+
+    /**
+     * X's post for a timeline row, or null when the row has none. For rows that carry only an id,
+     * {@link Hooks#onMissingPost} decides whether they become an unavailable post.
+     */
+    public static Object timelinePost(Object fragment, boolean flag) {
+        throw notPatched();
+    }
 }

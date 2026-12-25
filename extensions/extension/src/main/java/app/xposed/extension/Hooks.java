@@ -9,8 +9,6 @@ import android.util.Log;
 import java.util.List;
 import java.util.Map;
 
-import kotlin.jvm.functions.Function0;
-
 /** Entry points called from patched X code. */
 @SuppressWarnings("unused")
 public final class Hooks {
@@ -206,16 +204,23 @@ public final class Hooks {
     }
 
     /**
-     * Called at the start of X's notice for posts it can't show, with its message and call to
-     * action. Returns what a new call to action does, or null to leave the notice as it is.
+     * Called at the start of X's notice for posts it can't show, with its message, modifier and
+     * the composer. True when it drew the post instead, so the notice must not be drawn.
      */
-    public static Function0<?> onNotice(Object message, Object cta) {
-        return BlockedPosts.action(message, cta);
+    public static boolean onNotice(Object message, Object modifier, Object composer) {
+        return BlockedPosts.draw(message, modifier, composer);
     }
 
-    /** The text of the call to action that {@link #onNotice} adds. */
-    public static Object noticeLabel() {
-        return BlockedPosts.label();
+    /**
+     * Called for a timeline row whose post X's answer left out. True to keep the row as an
+     * unavailable post with this id and {@link #missingPostMessage}, instead of skipping it.
+     */
+    public static boolean onMissingPost(String id) {
+        return BlockedPost.isPostId(id);
+    }
+
+    public static String missingPostMessage() {
+        return BlockedPost.MISSING;
     }
 
     /**

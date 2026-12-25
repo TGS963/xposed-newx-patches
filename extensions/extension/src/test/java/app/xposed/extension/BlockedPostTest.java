@@ -73,6 +73,39 @@ public class BlockedPostTest {
     }
 
     @Test
+    public void readsTheOriginalOfARepost() throws Exception {
+        JSONObject original = post(media("video", "https://video.twimg.com/a/v.mp4")).put("tweetID", "9")
+                .put("user_screen_name", "original").put("possibly_sensitive", true)
+                .put("user_profile_image_url", "https://pbs.twimg.com/profile_images/1/a_normal.jpg");
+        BlockedPost p = BlockedPost.parse(post().put("text", "RT @original: Hel\u2026").put("retweet", original).toString(), "2134");
+        assertEquals("original", p.handle);
+        assertEquals("Hello", p.text);
+        assertEquals("Some One", p.repostedBy);
+        assertEquals(1, p.media.size());
+        assertTrue(p.sensitive);
+        assertEquals("https://pbs.twimg.com/profile_images/1/a_normal.jpg", p.avatar);
+    }
+
+    @Test
+    public void knowsWhetherAPostIsSensitive() throws Exception {
+        assertFalse(BlockedPost.parse(post().toString(), "2134").sensitive);
+        assertFalse(BlockedPost.parse(post().put("possibly_sensitive", JSONObject.NULL).toString(), "2134").sensitive);
+        JSONObject quoted = post().put("possibly_sensitive", true);
+        assertTrue(BlockedPost.parse(post().put("qrt", quoted).toString(), "2134").sensitive);
+        assertEquals("", BlockedPost.parse(post().put("retweet", JSONObject.NULL).toString(), "2134").repostedBy);
+    }
+
+    @Test
+    public void checksPostIds() {
+        assertTrue(BlockedPost.isPostId("2134707970978255318"));
+        assertFalse(BlockedPost.isPostId(null));
+        assertFalse(BlockedPost.isPostId(""));
+        assertFalse(BlockedPost.isPostId("0"));
+        assertFalse(BlockedPost.isPostId("12/../3"));
+        assertFalse(BlockedPost.isPostId("99999999999999999999"));
+    }
+
+    @Test
     public void refusesOtherPostsAndAnswersWithoutAnAuthor() throws Exception {
         assertNull(BlockedPost.parse(post().toString(), "2135"));
         assertNull(BlockedPost.parse(post().put("user_screen_name", "no/such").toString(), "2134"));
@@ -80,10 +113,10 @@ public class BlockedPostTest {
     }
 
     @Test
-    public void onlyLocalRegulationNoticesGetTheAction() {
-        assertTrue(BlockedPosts.isLocalRegulation("RichText(text=Due to local regulations, this content is restricted on X)"));
-        assertFalse(BlockedPosts.isLocalRegulation("RichText(text=This Post was deleted by the Post author.)"));
-        assertFalse(BlockedPosts.isLocalRegulation("RichText(text=You're unable to view this Post because this account owner limits who can view their Posts.)"));
-        assertFalse(BlockedPosts.isLocalRegulation(null));
+    public void onlyLocalRegulationNoticesAreReplaced() {
+        assertTrue(BlockedPost.isLocalRegulation("RichText(text=Due to local regulations, this content is restricted on X)"));
+        assertFalse(BlockedPost.isLocalRegulation("RichText(text=This Post was deleted by the Post author.)"));
+        assertFalse(BlockedPost.isLocalRegulation("RichText(text=You're unable to view this Post because this account owner limits who can view their Posts.)"));
+        assertFalse(BlockedPost.isLocalRegulation(null));
     }
 }

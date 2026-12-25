@@ -202,10 +202,16 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   a message for a post they withhold, so no hook can bring the post back from X's own data.
 - `"UnavailablePost(postId="`: its constructor calls `Hooks.onUnavailablePost(id, message)`, which
   remembers the message object. X's unavailable rows pass that same object to the notice.
-- The notice calls `Hooks.onNotice(message, cta)` at entry. For a remembered message without a call
-  to action it sets `cta` and `onClick`, and clears their `$changed` bits, because X's callers
-  mark both as static. Only messages that say "local regulation" are remembered, so deleted, private
-  and blocked-account notices stay as they are.
+- The notice calls `Hooks.onNotice(message, modifier, composer)` at entry. For a remembered message
+  it draws `BlockedPostView` through Compose's `AndroidView`, found by its signature in
+  `androidx.compose.ui.viewinterop`, and returns. Only messages that say "local regulation" are
+  remembered, so deleted, private and blocked-account notices stay as they are.
+- `"PostResultsFragment(id="` carries `rest_id` even when `result` is null. The timeline row mapper,
+  the static method that reads `"TimelineTweetFragment(tweet_results="` and calls the
+  `(PostResultsFragment, Boolean)` post mapper, skips such rows. Its call goes through
+  `ModelBridge.timelinePost`, which makes a `TombstonedPost` with our own message. Those rows only
+  show a post that VxTwitter reports as sensitive. That X's answers contain such rows for blocked
+  posts on profiles is not confirmed.
 
 ### Lists and related posts
 

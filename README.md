@@ -90,10 +90,11 @@ error instead of producing a broken app if something doesn't match.
   rates and contributions, in pages styled like X's own. Open them from the account sheet.
 
 A second patch, **Show posts blocked by local regulations**, is off unless you select it while
-patching. X leaves some posts out in certain countries, such as sensitive posts in India, and
-shows a "local regulations" notice instead. The patch adds "Show" to that notice, which opens
-the post's text, pictures and videos in a sheet. You can't like or reply from there. It works
-with X in English, and only for posts VxTwitter can find.
+patching. X leaves some posts out in certain countries, such as sensitive posts in India. The
+patch shows them in the timeline, with their pictures, videos and GIFs, in place of X's "local
+regulations" notice. Where X sends only a post's ID and its app would skip the row, the patch
+shows the post if it is sensitive. You can't like or reply to these posts. It works with X in
+English, and only for posts VxTwitter can find.
 
 Lookups go to the X-Posed community cache first, in batches of up to 100 handles. Misses
 fall back to X's own "About this account" query, sent through the app's own signed-in
@@ -121,10 +122,10 @@ loads profile pictures and affiliation badges from X's image server (`pbs.twimg.
 keeps them in memory only. Card images are made on the device. Copy and Share hand them to
 other apps through X's own file provider; Save adds them to Pictures/X-Posed.
 
-With "Show posts blocked by local regulations" selected, tapping "Show" sends that post's ID to
-VxTwitter (`api.vxtwitter.com`), a third-party service that also sees your IP address. Your X
-session is never sent there, and nothing is requested before you tap. Pictures and videos load
-from X's own media servers, and nothing is saved.
+With "Show posts blocked by local regulations" selected, the ID of each blocked post you scroll to
+is sent to VxTwitter (`api.vxtwitter.com`), a third-party service that also sees your IP address.
+Your X session is never sent there. Pictures and videos load from X's own media servers, and
+the posts are kept in memory only.
 
 Post cards use only what X already loaded for the post. The photos on them load from X's
 image server. "Open in X" opens X's own composer and posts nothing by itself.
