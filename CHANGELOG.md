@@ -1,3 +1,9 @@
+## [5.2.0-dev.3](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.2...v5.2.0-dev.3) (2026-12-25)
+
+### ✨ New Features
+
+* show blocked posts in X's own layout, with downloads, and fill in profiles ([c2e4d78](https://github.com/TGS963/xposed-newx-patches/commit/c2e4d781325c4c6e8b8e60eba45809be513012f9))
+
 ## [5.2.0-dev.2](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.1...v5.2.0-dev.2) (2026-12-25)
 
 ### ✨ New Features

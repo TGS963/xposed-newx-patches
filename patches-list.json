@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "5.2.0-dev.2",
+  "version": "5.2.0-dev.3",
   "patches": [
     {
       "name": "Account location badges",
@@ -31,7 +31,7 @@
     },
     {
       "name": "Show posts blocked by local regulations",
-      "description": "Shows posts X hides in your country inside the timeline, with their pictures, videos and GIFs. Each blocked post you scroll to is loaded from VxTwitter, a third-party service that then sees the post's ID and your IP address. Works with X in English.",
+      "description": "Shows posts X hides in your country like any other post, with X's own media viewer and downloads. Blocked posts are loaded from VxTwitter, and profiles that seem to miss posts from FxTwitter. These third-party services then see the post's or profile's ID and your IP address. Works with X in English.",
       "default": false,
       "category": null,
       "compatiblePackages": [

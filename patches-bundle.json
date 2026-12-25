@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T16:31:38",
-  "description": "## [5.2.0-dev.2](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.1...v5.2.0-dev.2) (2026-12-25)\n\n### ✨ New Features\n\n* show blocked posts in the timeline, with reposts, videos and GIFs ([adbb0df](https://github.com/TGS963/xposed-newx-patches/commit/adbb0df831b903b42a2e42411d51cc938c458089))",
-  "download_url": "https://github.com/TGS963/xposed-newx-patches/releases/download/v5.2.0-dev.2/patches-5.2.0-dev.2.mpp",
+  "created_at": "2026-12-25T17:12:56",
+  "description": "## [5.2.0-dev.3](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.2...v5.2.0-dev.3) (2026-12-25)\n\n### ✨ New Features\n\n* show blocked posts in X's own layout, with downloads, and fill in profiles ([c2e4d78](https://github.com/TGS963/xposed-newx-patches/commit/c2e4d781325c4c6e8b8e60eba45809be513012f9))",
+  "download_url": "https://github.com/TGS963/xposed-newx-patches/releases/download/v5.2.0-dev.3/patches-5.2.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "5.2.0-dev.2"
+  "version": "5.2.0-dev.3"
 }
