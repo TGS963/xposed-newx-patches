@@ -200,7 +200,7 @@ public final class Hooks {
 
     /** Made when X's first answer comes, and only with the patch that calls {@link #onAnswer}. */
     private static final class Answers {
-        static final BlockedAnswers INSTANCE = new BlockedAnswers(new PostServices());
+        static final BlockedAnswers INSTANCE = new BlockedAnswers(new PostServices(), Bookmarks.INSTANCE);
     }
 
     /**
@@ -227,12 +227,32 @@ public final class Hooks {
         }
         String changed = null;
         try {
+            Bookmarks.INSTANCE.answered(path, body);
             changed = Answers.INSTANCE.rewrite(path, body);
         } catch (Throwable t) {
             // The message can quote the answer, so only the kind of failure is logged.
             Log.e(TAG, "Failed to put withheld posts back: " + t.getClass().getSimpleName());
         }
         return ModelBridge.answerWith(response, changed != null ? changed : body);
+    }
+
+    /** Called with each post X reads from its own database. Returns the post to use. */
+    public static Object onSavedPost(Object post) {
+        if (savedPostsBroken) return post;
+        try {
+            return SavedPosts.restore(post, Answers.INSTANCE);
+        } catch (Throwable t) {
+            savedPostsBroken = true;
+            Log.e(TAG, "Saved withheld posts are unavailable: " + t.getClass().getSimpleName());
+            return post;
+        }
+    }
+
+    private static volatile boolean savedPostsBroken;
+
+    /** Null before X's Application starts. */
+    static Application app() {
+        return app;
     }
 
     /** Called when X makes an item for a post it can't show, with the post's id and its notice's message. */
@@ -316,10 +336,20 @@ public final class Hooks {
      */
     public static void beginVariables(Object operation) {
         ProfileInfo.begin(operation);
+        try {
+            Bookmarks.INSTANCE.begin(ModelBridge.operationName(operation));
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to read an operation's name", t);
+        }
     }
 
     /** The variables JSON of a request, with profile info included when {@link ProfileInfo} wants it. */
     public static String variablesJson(String json) {
+        try {
+            Bookmarks.INSTANCE.variables(json);
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to note a bookmark: " + t.getClass().getSimpleName());
+        }
         try {
             return ProfileInfo.json(json);
         } catch (Throwable t) {

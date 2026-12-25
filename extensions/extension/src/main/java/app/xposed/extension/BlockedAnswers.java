@@ -33,6 +33,16 @@ final class BlockedAnswers {
         List<JSONObject> profile(String userId, boolean media, long oldest);
     }
 
+    /** Remembers bookmarks of withheld posts. */
+    interface Marks {
+        /** Says that a post is withheld, so its bookmark needs remembering. */
+        void withheld(String id);
+
+        boolean has(String id);
+
+        void set(String id, boolean bookmarked);
+    }
+
     /** Profile tabs whose rows are filled in. Replies, likes and highlights have no list to compare with. */
     private static final String POSTS = "UserWithProfileTweetsQueryV2", ORIGINALS = "UserProfileOriginalsTimelineQuery",
             REPOSTS = "UserProfileRepostsTimelineQuery", MEDIA = "UserProfileMediaTimelineQuery",
@@ -46,13 +56,15 @@ final class BlockedAnswers {
     private static final int MAX_ADDED = 60, MAX_POSTS = 40;
 
     private final Source source;
+    private final Marks marks;
     /** Accounts from X's own answers, by lower-case handle. */
     private final Map<String, JSONObject> accounts = lru(400);
     /** The oldest post shown so far, by profile tab. */
     private final Map<String, Long> shown = lru(100);
 
-    BlockedAnswers(Source source) {
+    BlockedAnswers(Source source, Marks marks) {
         this.source = source;
+        this.marks = marks;
     }
 
     private static <V> Map<String, V> lru(int size) {
@@ -73,7 +85,7 @@ final class BlockedAnswers {
         JSONObject root = new JSONObject(body);
         List<Hole> holes = new ArrayList<>();
         visit(root, holes, 0);
-        boolean changed = fill(holes);
+        boolean changed = fill(holes, query.startsWith("Bookmark"));
         if (profile) changed |= fillProfile(query, root, body);
         return changed ? root.toString() : null;
     }
@@ -150,7 +162,29 @@ final class BlockedAnswers {
         return accounts.get(handle.toLowerCase(Locale.ROOT));
     }
 
-    private boolean fill(List<Hole> holes) throws JSONException {
+    /** One withheld post in X's format, or null when it can't be found in time. */
+    JSONObject post(String id) {
+        return source.posts(Collections.singleton(id), this::account).get(id);
+    }
+
+    /** Sets whether a post, or the one it reposts, shows as bookmarked. */
+    static void mark(JSONObject post, boolean bookmarked) throws JSONException {
+        original(post).getJSONObject("perspective").put("bookmarked", bookmarked);
+    }
+
+    private static JSONObject original(JSONObject post) throws JSONException {
+        JSONObject results = post.getJSONObject("legacy").optJSONObject("repostedStatusResults");
+        return results != null ? results.getJSONObject("result") : post;
+    }
+
+    private void applyMark(JSONObject post) throws JSONException {
+        String id = original(post).getString("rest_id");
+        marks.withheld(id);
+        mark(post, marks.has(id));
+    }
+
+    /** [bookmarks]: the answer is the user's own list of bookmarks. */
+    private boolean fill(List<Hole> holes, boolean bookmarks) throws JSONException {
         if (holes.isEmpty()) return false;
         Set<String> ids = new java.util.LinkedHashSet<>();
         for (Hole h : holes) if (ids.size() < MAX_POSTS) ids.add(h.id);
@@ -159,6 +193,8 @@ final class BlockedAnswers {
         for (Hole h : holes) {
             JSONObject post = posts.get(h.id);
             if (post == null || h.silent && !XPost.isSensitive(post)) continue;
+            if (bookmarks && h.key.equals("tweet_results")) marks.set(original(post).getString("rest_id"), true);
+            applyMark(post);
             h.results.put("result", post);
             // The quote is asked for twice: in full, and as an id only.
             if (h.key.equals("quotedPostResults")) h.parent.put("quoted_tweet_results", XPost.reference(h.id));
@@ -296,6 +332,7 @@ final class BlockedAnswers {
                 if (user == null) continue;
                 post = XPost.repostBy(user, post);
             }
+            applyMark(post);
             if (known.add(post.getString("rest_id"))) added.add(new Added(keys[i], post));
         }
         Collections.sort(added, (a, b) -> Long.compare(b.key, a.key));

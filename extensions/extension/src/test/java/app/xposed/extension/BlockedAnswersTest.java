@@ -58,7 +58,25 @@ public class BlockedAnswersTest {
     }
 
     private final Fake source = new Fake();
-    private final BlockedAnswers answers = new BlockedAnswers(source);
+    private final java.util.Set<String> bookmarked = new java.util.HashSet<>(), withheld = new java.util.HashSet<>();
+    private final BlockedAnswers.Marks marks = new BlockedAnswers.Marks() {
+        @Override
+        public void withheld(String id) {
+            withheld.add(id);
+        }
+
+        @Override
+        public boolean has(String id) {
+            return bookmarked.contains(id);
+        }
+
+        @Override
+        public void set(String id, boolean on) {
+            if (on) bookmarked.add(id);
+            else bookmarked.remove(id);
+        }
+    };
+    private final BlockedAnswers answers = new BlockedAnswers(source, marks);
 
     private static String id(int minutesAgo) {
         return Long.toString(T - minutesAgo * MINUTE);
@@ -266,7 +284,7 @@ public class BlockedAnswersTest {
 
         JSONArray items = new JSONArray().put(new JSONObject().put("entry_id", "profile-grid-0-tweet-" + id(0)).put("item", row(seen(id(0)))))
                 .put(new JSONObject().put("entry_id", "profile-grid-0-tweet-" + id(3)).put("item", row(seen(id(3)))));
-        changed = new BlockedAnswers(source).rewrite(MEDIA, answer(entry("profile-grid-0", 2_100_000_000_000_000_001L,
+        changed = new BlockedAnswers(source, marks).rewrite(MEDIA, answer(entry("profile-grid-0", 2_100_000_000_000_000_001L,
                 new JSONObject().put("__typename", "TimelineTimelineModule").put("display_type", "VerticalGrid").put("items", items)), bottom).toString());
         items = entries(changed).getJSONObject(0).getJSONObject("content").getJSONArray("items");
         for (int i = 0; i < 4; i++) assertEquals("profile-grid-0-tweet-" + id(i), items.getJSONObject(i).getString("entry_id"));
@@ -290,6 +308,17 @@ public class BlockedAnswersTest {
         assertEquals("Some One", user.getJSONObject("core").getString("name"));
         assertTrue(user.getString("rest_id").matches("9[0-9]{18}"));
         assertNull(XPost.fromVx(vx("21", true), "22", handle -> null));
+    }
+
+    @Test
+    public void remembersBookmarks() throws Exception {
+        source.vx.put("21", vx("21", true));
+        String body = answer(entry("tweet-21", 5, row(results("21", notice())))).toString();
+        assertTrue(answers.rewrite(HOME, body).contains("\"bookmarked\":false"));
+        assertTrue(withheld.contains("21"));
+        // The list of bookmarks has only bookmarked posts.
+        assertTrue(answers.rewrite("/graphql/x/BookmarksTimelineQuery", body).contains("\"bookmarked\":true"));
+        assertTrue(answers.rewrite(HOME, body).contains("\"bookmarked\":true"));
     }
 
     @Test

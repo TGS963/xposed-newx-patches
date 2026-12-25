@@ -30,6 +30,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /** A post's part of a GraphQL answer: its id, and the post or tombstone when there is one. */
 private object PostResultsToStringFingerprint : Fingerprint(
@@ -128,6 +129,136 @@ val showBlockedPostsPatch = bytecodePatch(
         }
 
         keepMissingPosts(idType, richText)
+    }
+}
+
+/**
+ * X draws timelines from its database, where posts can be saved as unavailable. The method that
+ * reads a saved post, (posts by id, row, depth, seen) -> post, has its result replaced where it
+ * is called.
+ */
+private fun BytecodePatchContext.restoreSavedPosts(
+    resultsType: String,
+    tombstoneType: String,
+    tombstoneFields: Map<String, FieldReference>,
+    idType: String,
+    richText: String,
+) {
+    val apollo = "Lcom/apollographql/apollo/api/"
+    val postType = classDefBy(tombstoneType).interfaces
+    val readers = mutableListOf<Method>()
+    val mappers = mutableListOf<Method>()
+    val saved = mutableListOf<Method>()
+    classDefForEach { classDef ->
+        classDef.methods.forEach { method ->
+            if (!AccessFlags.STATIC.isSet(method.accessFlags)) return@forEach
+            val parameters = method.parameterTypes.map { it.toString() }
+            when {
+                method.returnType == resultsType && parameters.size == 2 && parameters.all { it.startsWith(apollo) } -> readers += method
+                method.returnType !in postType -> {}
+                parameters == listOf(resultsType, "Z") -> mappers += method
+                parameters.size == 4 && parameters[0] == "Ljava/util/Map;" && parameters[2] == "I" && parameters[3] == "Ljava/util/Set;" -> saved += method
+            }
+        }
+    }
+    val reader = readers.single("PostResultsFragment reader")
+    val mapper = mappers.single("PostResultsFragment mapper")
+    val load = saved.single("saved post reader")
+    val jsonReader = reader.parameterTypes[0].toString()
+    val scalars = reader.parameterTypes[1].toString()
+
+    // Apollo's object adapter enters the object before it reads the fields: beginObject().
+    val objectAdapter = reader.instructionList.filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.typeRef }
+        .filter { it.startsWith(apollo) }.distinct().single("Apollo object adapter")
+    val begin = classDefBy(objectAdapter).methods.filter {
+        it.returnType == "Ljava/lang/Object;" && it.parameterTypes.map(CharSequence::toString) == listOf(jsonReader, scalars)
+    }.single("read method in $objectAdapter").instructionList.mapNotNull { it.methodRef }.first {
+        it.definingClass == jsonReader && it.returnType == jsonReader && it.parameterTypes.isEmpty()
+    }
+    val source = classDefBy("Lokhttp3/ResponseBody;").methods.filter { it.name == "source" && it.parameterTypes.isEmpty() }
+        .single("ResponseBody.source()")
+    var streamReader: Method? = null
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("${apollo}json/") && jsonReader in classDef.interfaces) {
+            classDef.methods.firstOrNull {
+                it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(source.returnType)
+            }?.let { streamReader = it }
+        }
+    }
+    val newReader = streamReader ?: throw PatchException("Apollo's stream reader not found")
+    // CustomScalarAdapters.Empty: plain types only, which is all a post made here has.
+    val noScalars = classDefBy(scalars).fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == scalars }
+        .single("empty scalar adapters")
+    val id = tombstoneFields.field("TombstonedPost", "id", idType)
+    val reason = tombstoneFields.field("TombstonedPost", "reason", richText)
+    requirePublic(reader, mapper, newReader, newReader.definingClass, jsonReader, begin, noScalars, scalars, tombstoneType, id, reason)
+
+    replaceStub(
+        MODEL_BRIDGE_CLASS, "postFromAnswer", 3,
+        """
+        const/4 v0, 0x0
+        invoke-static { p0, v0 }, Lokhttp3/ResponseBody;->create(Ljava/lang/String;Lokhttp3/MediaType;)Lokhttp3/ResponseBody;
+        move-result-object v0
+        invoke-virtual { v0 }, ${source.descriptor}
+        move-result-object v0
+        new-instance v1, ${newReader.definingClass}
+        invoke-direct { v1, v0 }, ${newReader.descriptor}
+        invoke-interface { v1 }, ${begin.descriptor}
+        sget-object v2, ${noScalars.descriptor}
+        invoke-static { v1, v2 }, ${reader.descriptor}
+        move-result-object v0
+        const/4 v1, 0x0
+        invoke-static { v0, v1 }, ${mapper.descriptor}
+        move-result-object v0
+        return-object v0
+        """,
+    )
+    replaceStub(
+        MODEL_BRIDGE_CLASS, "tombstoneId", 1,
+        """
+        instance-of v0, p0, $tombstoneType
+        if-eqz v0, :none
+        check-cast p0, $tombstoneType
+        iget-object v0, p0, ${id.descriptor}
+        return-object v0
+        :none
+        const/4 v0, 0x0
+        return-object v0
+        """,
+    )
+    replaceStub(
+        MODEL_BRIDGE_CLASS, "tombstoneReason", 1,
+        """
+        check-cast p0, $tombstoneType
+        iget-object v0, p0, ${reason.descriptor}
+        return-object v0
+        """,
+    )
+
+    val callers = mutableListOf<Method>()
+    fun calls(method: Method) = method.instructionList.indices.filter { method.instructionList[it].methodRef?.descriptor == load.descriptor }
+    classDefForEach { classDef ->
+        classDef.methods.forEach { method ->
+            if (method.implementation?.instructions?.any { it.methodRef?.descriptor == load.descriptor } == true) callers += method
+        }
+    }
+    if (callers.isEmpty()) throw PatchException("Nothing reads saved posts")
+    callers.forEach { caller ->
+        mutableMethodOf(caller).apply {
+            calls(caller).reversed().forEach { index ->
+                val result = getInstruction(index + 1)
+                if (result.opcode != Opcode.MOVE_RESULT_OBJECT) return@forEach
+                val register = (result as OneRegisterInstruction).registerA
+                addInstructions(
+                    index + 2,
+                    """
+                    invoke-static/range { v$register .. v$register }, $HOOKS_CLASS->onSavedPost(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$register
+                    check-cast v$register, ${load.returnType}
+                    """,
+                )
+            }
+        }
     }
 }
 
@@ -255,6 +386,8 @@ private fun BytecodePatchContext.keepMissingPosts(idType: String, richText: Stri
             reference.parameterTypes.map(CharSequence::toString) == listOf(resultsType, "Z") &&
             reference.returnType in tombstoneClass.interfaces
     }
+
+    restoreSavedPosts(resultsType, tombstoneClass.type, tombstoneFields, idType, richText)
 
     val rowMappers = mutableListOf<Method>()
     classDefForEach { classDef ->

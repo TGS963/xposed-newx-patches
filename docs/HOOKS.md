@@ -210,6 +210,11 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   `BlockedAnswersTest.assertReadable` lists the ones 12.53 requires. Check them on a new version.
 - Profile rows are sorted by `sort_index` alone and are numbered one apart. `BlockedAnswers.spread`
   moves every row of the profile tabs it fills, so there is room for posts between them.
+- X draws timelines from its database, so an unavailable post that was saved stays that way.
+  The static method `(Map, row, int, Set)` that reads a saved post has its result replaced at each
+  call: `SavedPosts` gives the real post, made from kept JSON by X's own reader and mapper
+  (`ModelBridge.postFromAnswer`, with Apollo's empty scalar adapters).
+- X's bookmark request needs only the post's id. `Bookmarks` remembers it, as later answers don't say.
 - The rest is the fallback, for posts that couldn't be loaded in time:
 - The notice calls `Hooks.onNotice(message, modifier, composer)` at entry. For a remembered message
   it draws `BlockedPostView` through Compose's `AndroidView`, found by its signature in

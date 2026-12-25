@@ -35,7 +35,7 @@ import java.util.concurrent.TimeoutException;
 final class PostServices implements BlockedAnswers.Source {
     private static final String VX = "https://api.vxtwitter.com/", FX = "https://api.fxtwitter.com/2/profile/id:";
     private static final int CONNECT_MS = 10_000, READ_MS = 30_000, MAX_BYTES = 8 * 1024 * 1024;
-    private static final long POSTS_WAIT_MS = 7_000, ACCOUNT_WAIT_MS = 4_000, PROFILE_WAIT_MS = 8_000, FULL_LIST_WAIT_MS = 5_000, RETRY_MS = 30_000, FRESH_MS = 180_000;
+    private static final long POSTS_WAIT_MS = 9_000, ACCOUNT_WAIT_MS = 4_000, PROFILE_WAIT_MS = 8_000, FULL_LIST_WAIT_MS = 5_000, RETRY_MS = 30_000, FRESH_MS = 180_000;
     /** Pages of a list loaded at once. */
     private static final int MAX_PAGES = 4;
 

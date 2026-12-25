@@ -336,4 +336,19 @@ public final class ModelBridge {
     static Object answerWith(Object response, String text) {
         throw new UnsupportedOperationException();
     }
+
+    /** The id of an unavailable post, or null when [post] is something else. */
+    static Object tombstoneId(Object post) {
+        throw new UnsupportedOperationException();
+    }
+
+    /** The notice (RichText) of an unavailable post. */
+    static Object tombstoneReason(Object post) {
+        throw new UnsupportedOperationException();
+    }
+
+    /** Makes X's post from a "TweetResults" JSON object, with X's own reader and mapper. Null when it can't be shown. */
+    static Object postFromAnswer(String json) {
+        throw new UnsupportedOperationException();
+    }
 }

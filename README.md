@@ -93,8 +93,9 @@ A second patch, **Show posts blocked by local regulations**, is off unless you s
 patching. X leaves some posts out in certain countries, such as sensitive posts in India. The
 patch puts them back, so X shows them like any other post: with its own layout, image viewer and
 video player, and with downloads allowed. On profiles it also adds sensitive posts that X leaves
-out without a trace, under Posts, Media, Photos, Videos and Reposts. You can't like, repost or
-reply to these posts, because X still withholds them from you. It works with X in English, and
+out without a trace, under Posts, Media, Photos, Videos and Reposts. Liking, reposting,
+replying and bookmarking go to X as usual, and X may refuse them, because it still withholds these
+posts from you. It works with X in English, and
 only for posts VxTwitter or FxTwitter can find. When those services are slow, pull down to
 refresh after a few seconds.
 
@@ -129,7 +130,8 @@ ID of each blocked post X sends and its author's handle. FxTwitter (`api.fxtwitt
 account ID of profiles you open that seem to miss posts: ones with sensitive posts, or with few
 posts on a page. Both are third-party services that also see your IP address. Your X session is
 never sent there. Pictures and videos load from X's own media servers. X's app keeps these posts
-in its own timeline cache, like any other post.
+in its own timeline cache, like any other post, and the patch keeps up to 500 of them, and which
+ones you bookmarked, on your phone.
 
 Post cards use only what X already loaded for the post. The photos on them load from X's
 image server. "Open in X" opens X's own composer and posts nothing by itself.
