@@ -9,6 +9,8 @@ import android.util.Log;
 import java.util.List;
 import java.util.Map;
 
+import kotlin.jvm.functions.Function0;
+
 /** Entry points called from patched X code. */
 @SuppressWarnings("unused")
 public final class Hooks {
@@ -196,6 +198,24 @@ public final class Hooks {
     public static boolean onQuote(Object user, Object post, Object modifier, Object composer) {
         notePost(post);
         return Placeholders.quote(user, post, modifier, composer);
+    }
+
+    /** Called when X makes an item for a post it can't show, with the post's id and its notice's message. */
+    public static void onUnavailablePost(Object id, Object message) {
+        BlockedPosts.onUnavailable(id, message);
+    }
+
+    /**
+     * Called at the start of X's notice for posts it can't show, with its message and call to
+     * action. Returns what a new call to action does, or null to leave the notice as it is.
+     */
+    public static Function0<?> onNotice(Object message, Object cta) {
+        return BlockedPosts.action(message, cta);
+    }
+
+    /** The text of the call to action that {@link #onNotice} adds. */
+    public static Object noticeLabel() {
+        return BlockedPosts.label();
     }
 
     /**

@@ -196,6 +196,17 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
 - "Show" adds the post to a reveal set and writes a `MutableIntState` the hook read, which
   recomposes the item with X's own card.
 
+### Posts blocked by local regulations
+
+- A separate patch, off by default, that depends on the main one. X's servers send only the id and
+  a message for a post they withhold, so no hook can bring the post back from X's own data.
+- `"UnavailablePost(postId="`: its constructor calls `Hooks.onUnavailablePost(id, message)`, which
+  remembers the message object. X's unavailable rows pass that same object to the notice.
+- The notice calls `Hooks.onNotice(message, cta)` at entry. For a remembered message without a call
+  to action it sets `cta` and `onClick`, and clears their `$changed` bits, because X's callers
+  mark both as static. Only messages that say "local regulation" are remembered, so deleted, private
+  and blocked-account notices stay as they are.
+
 ### Lists and related posts
 
 - List timelines: X's timeline screen provides its component through a CompositionLocal that
