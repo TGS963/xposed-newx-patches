@@ -1,3 +1,9 @@
+## [5.1.0-dev.1](https://github.com/TGS963/xposed-newx-patches/compare/v5.0.1...v5.1.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* add the filters X-Posed gained in 5.0 and 5.1 ([5afe34b](https://github.com/TGS963/xposed-newx-patches/commit/5afe34ba190298310acc4f2ea8bf82e24c7a0e85))
+
 ## [5.0.1](https://github.com/Sylonin/xposed-newx-patches/compare/v5.0.0...v5.0.1) (2026-12-20)
 
 ### 🐛 Bug Fixes

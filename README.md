@@ -11,7 +11,7 @@ the older X 12.19.1.
 ## Install
 
 Add this repository as a patch source in Morphe Manager:
-https://morphe.software/add-source?github=xyz-user/xyz-patches
+https://morphe.software/add-source?github=TGS963/xposed-newx-patches
 
 Then patch the NewX APKM from APKMirror, version 12.50.0-prod.01 or newer. The patch refuses
 older versions. Before this fork, 12.53.0-prod.01 was tested on its own and together with
@@ -116,7 +116,7 @@ image server. "Open in X" opens X's own composer and posts nothing by itself.
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v5.0.1](https://github.com/Sylonin/xposed-newx-patches/releases/tag/v5.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
+> **[v5.1.0-dev.1](https://github.com/TGS963/xposed-newx-patches/releases/tag/v5.1.0-dev.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
 <details open>
 <summary>📦 NewX&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
