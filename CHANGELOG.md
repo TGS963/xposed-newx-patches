@@ -1,3 +1,9 @@
+## [5.2.0-dev.4](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.3...v5.2.0-dev.4) (2026-12-25)
+
+### ✨ New Features
+
+* show saved blocked posts in X's own layout, and remember their bookmarks ([272f9e7](https://github.com/TGS963/xposed-newx-patches/commit/272f9e778230e3ec84dd457c77016c6da4706e7c))
+
 ## [5.2.0-dev.3](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.2...v5.2.0-dev.3) (2026-12-25)
 
 ### ✨ New Features
