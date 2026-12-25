@@ -321,4 +321,19 @@ public final class ModelBridge {
     public static Object timelinePost(Object fragment, boolean flag) {
         throw notPatched();
     }
+
+    /** The path of the request an okhttp3.Response answers, or null when it isn't a successful one. */
+    static String answerPath(Object response) {
+        throw new UnsupportedOperationException();
+    }
+
+    /** Reads the whole body of an okhttp3.Response, which can be done only once. */
+    static String answerText(Object response) {
+        throw new UnsupportedOperationException();
+    }
+
+    /** A copy of an okhttp3.Response with another body. */
+    static Object answerWith(Object response, String text) {
+        throw new UnsupportedOperationException();
+    }
 }

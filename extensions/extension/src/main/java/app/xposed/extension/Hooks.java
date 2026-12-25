@@ -198,6 +198,43 @@ public final class Hooks {
         return Placeholders.quote(user, post, modifier, composer);
     }
 
+    /** Made when X's first answer comes, and only with the patch that calls {@link #onAnswer}. */
+    private static final class Answers {
+        static final BlockedAnswers INSTANCE = new BlockedAnswers(new PostServices());
+    }
+
+    /**
+     * Called with X's answer (okhttp3.Response) to every GraphQL request, on the thread that
+     * loaded it, before X reads it. Returns the answer X reads: with withheld posts put back
+     * in, or the same content as before.
+     */
+    public static Object onAnswer(Object response) {
+        String path;
+        try {
+            path = ModelBridge.answerPath(response);
+            if (path == null || !path.contains("/graphql/")) return response;
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to read an answer's address", t);
+            return response;
+        }
+        // An answer can be read only once, so from here on X always gets a copy.
+        String body;
+        try {
+            body = ModelBridge.answerText(response);
+        } catch (Throwable t) {
+            Log.w(TAG, "An answer was cut off: " + t.getClass().getSimpleName());
+            return ModelBridge.answerWith(response, "");
+        }
+        String changed = null;
+        try {
+            changed = Answers.INSTANCE.rewrite(path, body);
+        } catch (Throwable t) {
+            // The message can quote the answer, so only the kind of failure is logged.
+            Log.e(TAG, "Failed to put withheld posts back: " + t.getClass().getSimpleName());
+        }
+        return ModelBridge.answerWith(response, changed != null ? changed : body);
+    }
+
     /** Called when X makes an item for a post it can't show, with the post's id and its notice's message. */
     public static void onUnavailablePost(Object id, Object message) {
         BlockedPosts.onUnavailable(id, message);

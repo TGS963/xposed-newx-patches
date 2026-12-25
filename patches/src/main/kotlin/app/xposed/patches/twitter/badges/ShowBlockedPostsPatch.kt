@@ -25,6 +25,7 @@ import app.xposed.patches.twitter.util.replaceStub
 import app.xposed.patches.twitter.util.requireLocals
 import app.xposed.patches.twitter.util.single
 import app.xposed.patches.twitter.util.toStringFields
+import app.xposed.patches.twitter.util.typeRef
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -46,6 +47,14 @@ private object TombstonedPostToStringFingerprint : Fingerprint(
     strings = listOf("TombstonedPost(id="),
 )
 
+/** Apollo's HTTP call: awaits the okhttp3.Response, then wraps its body for the JSON reader. */
+private object GraphqlCallFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("Failed to execute GraphQL http network request"),
+)
+
+private const val RESPONSE = "Lokhttp3/Response;"
+
 /** `AndroidView(factory, modifier, update, composer, changed, default)`. */
 private object AndroidViewFingerprint : Fingerprint(
     isStatic = true,
@@ -55,6 +64,10 @@ private object AndroidViewFingerprint : Fingerprint(
 )
 
 /**
+ * Two layers. X's GraphQL answers go through the extension before X reads them, which puts
+ * withheld posts back in X's own format, so X draws them itself. Posts that couldn't be loaded
+ * in time are drawn by the extension where their notice would be:
+ *
  * X's servers replace posts they withhold in a country with a notice that still carries the
  * post's id. UnavailablePost ties the two together, and every screen draws its message with
  * the same notice composable, which draws our view instead for the messages we know. Rows that
@@ -63,9 +76,9 @@ private object AndroidViewFingerprint : Fingerprint(
 @Suppress("unused")
 val showBlockedPostsPatch = bytecodePatch(
     name = "Show posts blocked by local regulations",
-    description = "Shows posts X hides in your country inside the timeline, with their pictures, videos and GIFs. " +
-        "Each blocked post you scroll to is loaded from VxTwitter, a third-party service that then sees the " +
-        "post's ID and your IP address. Works with X in English.",
+    description = "Shows posts X hides in your country like any other post, with X's own media viewer and downloads. " +
+        "Blocked posts are loaded from VxTwitter, and profiles that seem to miss posts from FxTwitter. These " +
+        "third-party services then see the post's or profile's ID and your IP address. Works with X in English.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_NEW_X)
@@ -94,6 +107,7 @@ val showBlockedPostsPatch = bytecodePatch(
             )
         }
 
+        hookAnswers()
         writeAndroidView()
         // (message, cta, onLink, modifier, onClick, composer, changed)
         noticeMatch.method.apply {
@@ -114,6 +128,80 @@ val showBlockedPostsPatch = bytecodePatch(
         }
 
         keepMissingPosts(idType, richText)
+    }
+}
+
+private fun BytecodePatchContext.hookAnswers() {
+    val body = "Lokhttp3/ResponseBody;"
+    fun method(type: String, name: String, parameters: String, returns: String): String {
+        classDefBy(type).methods.filter {
+            it.name == name && it.parameterTypes.joinToString("") == parameters && it.returnType == returns
+        }.single("$type->$name($parameters)$returns")
+        return "$type->$name($parameters)$returns"
+    }
+    replaceStub(
+        MODEL_BRIDGE_CLASS, "answerPath", 2,
+        """
+        check-cast p0, $RESPONSE
+        invoke-virtual { p0 }, ${method(RESPONSE, "code", "", "I")}
+        move-result v0
+        const/16 v1, 0xc8
+        if-ne v0, v1, :none
+        invoke-virtual { p0 }, ${method(RESPONSE, "request", "", "Lokhttp3/Request;")}
+        move-result-object v0
+        invoke-virtual { v0 }, ${method("Lokhttp3/Request;", "url", "", "Lokhttp3/HttpUrl;")}
+        move-result-object v0
+        invoke-virtual { v0 }, ${method("Lokhttp3/HttpUrl;", "encodedPath", "", STRING)}
+        move-result-object v0
+        return-object v0
+        :none
+        const/4 v0, 0x0
+        return-object v0
+        """,
+    )
+    replaceStub(
+        MODEL_BRIDGE_CLASS, "answerText", 1,
+        """
+        check-cast p0, $RESPONSE
+        invoke-virtual { p0 }, ${method(RESPONSE, "body", "", body)}
+        move-result-object v0
+        invoke-virtual { v0 }, ${method(body, "string", "", STRING)}
+        move-result-object v0
+        return-object v0
+        """,
+    )
+    replaceStub(
+        MODEL_BRIDGE_CLASS, "answerWith", 2,
+        """
+        check-cast p0, $RESPONSE
+        invoke-virtual { p0 }, ${method(RESPONSE, "body", "", body)}
+        move-result-object v0
+        invoke-virtual { v0 }, ${method(body, "contentType", "", "Lokhttp3/MediaType;")}
+        move-result-object v0
+        invoke-static { p1, v0 }, ${method(body, "create", "${STRING}Lokhttp3/MediaType;", body)}
+        move-result-object v0
+        invoke-virtual { p0 }, ${method(RESPONSE, "newBuilder", "", "Lokhttp3/Response\$Builder;")}
+        move-result-object v1
+        invoke-virtual { v1, v0 }, ${method("Lokhttp3/Response\$Builder;", "body", body, "Lokhttp3/Response\$Builder;")}
+        move-result-object v1
+        invoke-virtual { v1 }, ${method("Lokhttp3/Response\$Builder;", "build", "", RESPONSE)}
+        move-result-object v0
+        return-object v0
+        """,
+    )
+
+    GraphqlCallFingerprint.matchSingle().method.apply {
+        val (index, cast) = instructionList.withIndex()
+            .filter { (_, it) -> it.opcode == Opcode.CHECK_CAST && it.typeRef == RESPONSE }.single("Response cast in $name")
+        val register = (cast as OneRegisterInstruction).registerA
+        addInstructions(
+            index + 1,
+            """
+            invoke-static/range { v$register .. v$register }, $HOOKS_CLASS->onAnswer(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v$register
+            check-cast v$register, $RESPONSE
+            """,
+        )
     }
 }
 

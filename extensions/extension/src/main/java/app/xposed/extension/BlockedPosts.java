@@ -5,10 +5,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -20,9 +16,9 @@ import java.util.concurrent.Executors;
 import kotlin.jvm.functions.Function1;
 
 /**
- * Shows posts X withholds in the user's country where X's own notice, or nothing, would be.
- * X's servers leave such a post out of their answer and send only its id, so the post is read
- * from VxTwitter when its row is drawn. Only the id is sent.
+ * The fallback for withheld posts that {@link BlockedAnswers} couldn't put into X's answer in
+ * time: draws the post itself where X's notice, or nothing, would be. The post is read from
+ * VxTwitter when its row is drawn. Only the id is sent.
  */
 final class BlockedPosts {
     /** What a row shows. Main thread. */
@@ -43,8 +39,6 @@ final class BlockedPosts {
     }
 
     private static final String API = "https://api.vxtwitter.com/status/";
-    private static final int TIMEOUT_MS = 15_000;
-    private static final int MAX_BYTES = 8 * 1024 * 1024;
     /** Failures are tried again after this long, when their row is drawn again. */
     private static final long RETRY_MS = 60_000;
 
@@ -154,37 +148,12 @@ final class BlockedPosts {
 
     private static Result request(String postId) {
         try {
-            BlockedPost post = BlockedPost.parse(download(postId), postId);
+            BlockedPost post = BlockedPost.parse(PostServices.download(API + postId), postId);
             return new Result(post, post == null ? "VxTwitter doesn't have this post." : null);
         } catch (Exception e) {
             // The message can name the post, so only the kind of failure is logged.
             Log.w(Hooks.TAG, "Couldn't load a blocked post: " + e.getClass().getSimpleName());
             return new Result(null, "VxTwitter couldn't load this post.");
-        }
-    }
-
-    private static String download(String postId) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(API + postId).openConnection();
-        try {
-            c.setConnectTimeout(TIMEOUT_MS);
-            c.setReadTimeout(TIMEOUT_MS);
-            c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("Accept", "application/json");
-            // Android's default names the phone's model, and VxTwitter refuses names that look like a browser.
-            c.setRequestProperty("User-Agent", CloudCache.USER_AGENT);
-            int code = c.getResponseCode();
-            if (code != HttpURLConnection.HTTP_OK) throw new IllegalStateException("HTTP " + code);
-            try (InputStream in = c.getInputStream()) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buffer = new byte[8192];
-                for (int n; (n = in.read(buffer)) != -1; ) {
-                    if (out.size() + n > MAX_BYTES) throw new IllegalStateException("Too large");
-                    out.write(buffer, 0, n);
-                }
-                return out.toString("UTF-8");
-            }
-        } finally {
-            c.disconnect();
         }
     }
 

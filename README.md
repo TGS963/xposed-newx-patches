@@ -91,10 +91,12 @@ error instead of producing a broken app if something doesn't match.
 
 A second patch, **Show posts blocked by local regulations**, is off unless you select it while
 patching. X leaves some posts out in certain countries, such as sensitive posts in India. The
-patch shows them in the timeline, with their pictures, videos and GIFs, in place of X's "local
-regulations" notice. Where X sends only a post's ID and its app would skip the row, the patch
-shows the post if it is sensitive. You can't like or reply to these posts. It works with X in
-English, and only for posts VxTwitter can find.
+patch puts them back, so X shows them like any other post: with its own layout, image viewer and
+video player, and with downloads allowed. On profiles it also adds sensitive posts that X leaves
+out without a trace, under Posts, Media, Photos, Videos and Reposts. You can't like, repost or
+reply to these posts, because X still withholds them from you. It works with X in English, and
+only for posts VxTwitter or FxTwitter can find. When those services are slow, pull down to
+refresh after a few seconds.
 
 Lookups go to the X-Posed community cache first, in batches of up to 100 handles. Misses
 fall back to X's own "About this account" query, sent through the app's own signed-in
@@ -122,10 +124,12 @@ loads profile pictures and affiliation badges from X's image server (`pbs.twimg.
 keeps them in memory only. Card images are made on the device. Copy and Share hand them to
 other apps through X's own file provider; Save adds them to Pictures/X-Posed.
 
-With "Show posts blocked by local regulations" selected, the ID of each blocked post you scroll to
-is sent to VxTwitter (`api.vxtwitter.com`), a third-party service that also sees your IP address.
-Your X session is never sent there. Pictures and videos load from X's own media servers, and
-the posts are kept in memory only.
+With "Show posts blocked by local regulations" selected, VxTwitter (`api.vxtwitter.com`) gets the
+ID of each blocked post X sends and its author's handle. FxTwitter (`api.fxtwitter.com`) gets the
+account ID of profiles you open that seem to miss posts: ones with sensitive posts, or with few
+posts on a page. Both are third-party services that also see your IP address. Your X session is
+never sent there. Pictures and videos load from X's own media servers. X's app keeps these posts
+in its own timeline cache, like any other post.
 
 Post cards use only what X already loaded for the post. The photos on them load from X's
 image server. "Open in X" opens X's own composer and posts nothing by itself.

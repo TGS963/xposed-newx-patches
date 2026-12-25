@@ -202,6 +202,15 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   a message for a post they withhold, so no hook can bring the post back from X's own data.
 - `"UnavailablePost(postId="`: its constructor calls `Hooks.onUnavailablePost(id, message)`, which
   remembers the message object. X's unavailable rows pass that same object to the notice.
+- Every GraphQL answer goes through `Hooks.onAnswer` in Apollo's HTTP call, found by "Failed to
+  execute GraphQL http network request", right where the awaited `okhttp3.Response` is cast.
+  `BlockedAnswers` puts withheld posts back into the JSON in X's own format, so X draws them
+  itself. If anything fails, X reads the original text.
+- `XPost` writes that format. X's reader fails the whole page when a required field is missing;
+  `BlockedAnswersTest.assertReadable` lists the ones 12.53 requires. Check them on a new version.
+- Profile rows are sorted by `sort_index` alone and are numbered one apart. `BlockedAnswers.spread`
+  moves every row of the profile tabs it fills, so there is room for posts between them.
+- The rest is the fallback, for posts that couldn't be loaded in time:
 - The notice calls `Hooks.onNotice(message, modifier, composer)` at entry. For a remembered message
   it draws `BlockedPostView` through Compose's `AndroidView`, found by its signature in
   `androidx.compose.ui.viewinterop`, and returns. Only messages that say "local regulation" are
