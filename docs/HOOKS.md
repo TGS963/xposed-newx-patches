@@ -211,6 +211,13 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   row. With "Hide replies and quotes of filtered posts", a row whose quoted post or chain of
   replied and quoted posts (up to 32 steps) has a matching author becomes the notice.
 
+- Replies only: "Filter only replies in open threads" uses the same `timelineHost`. The focal
+  post composable stores the opened post for its timeline in `ReplyScope`, and a row is filtered
+  only when `PostRelations` leads from it up to that post. The quote hooks don't get the post
+  around the quote, so each row notes the id and author of the quote it shows. This assumes that
+  the focal post and its replies read the same host object; if they don't, nothing is filtered.
+  Client events don't say where a post was shown, so they follow where it was last composed.
+
 ### Filter data (`ModelBridge`)
 
 `badges/Models.kt` writes the bodies of `ModelBridge`'s stubs. Each member comes from a
@@ -269,6 +276,8 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   `verification` maps `verifiedType` to the extension's codes from the constants `User`,
   `Business`, `Government` and `NotVerified`; X's other types, its reserved ones, count as
   verified.
+- The account filters read `createdAt` (account age), `profileImageUrl` (X's default picture has
+  one fixed address) and `verifiedType` (location filters for verified accounts only) as well.
 - `instantMillis` converts a `kotlin.time.Instant` from its only `long` field (seconds) and
   only `int` field (nanoseconds).
 - The label (`UserLabel`): `badgeImageUrl` and `onClickOpenUrl`. Its link is an

@@ -38,6 +38,11 @@ public class FilterRulesTest {
         b.highlight = false;
         b.highlightInLists = true;
         b.hideRelatedPosts = true;
+        b.setCountryAction("Germany", true);
+        b.verifiedLocationsOnly = true;
+        b.setMaxAgeDays(30);
+        b.defaultAvatar = true;
+        b.repliesOnly = true;
         return b.build();
     }
 
@@ -46,7 +51,10 @@ public class FilterRulesTest {
         FilterRules rules = full();
         FilterRules copy = FilterRules.fromJson(rules.toJson());
         assertEquals(rules.toJson(), copy.toJson());
-        assertEquals(16, copy.size());
+        assertEquals(18, copy.size());
+        assertEquals(Collections.singletonMap("germany", true), copy.countryActions);
+        assertEquals(30, copy.maxAgeDays);
+        assertTrue(copy.verifiedLocationsOnly && copy.defaultAvatar && copy.repliesOnly);
         assertEquals(Collections.singleton("xaitax"), copy.alwaysShow);
         assertTrue(copy.alwaysShowFollowing);
         assertEquals(Collections.singletonMap(12345L, "someone"), copy.accounts);
@@ -61,6 +69,9 @@ public class FilterRulesTest {
         FilterRules defaults = FilterRules.fromJson("{}");
         assertTrue(defaults.highlight);
         assertFalse(defaults.highlightInLists || defaults.hideRelatedPosts);
+        assertFalse(defaults.verifiedLocationsOnly || defaults.defaultAvatar || defaults.repliesOnly);
+        assertEquals(0, defaults.maxAgeDays);
+        assertTrue(defaults.countryActions.isEmpty());
     }
 
     @Test
@@ -143,6 +154,27 @@ public class FilterRulesTest {
         assertFalse(b.build().coveredCountries.contains("india"));
         b.addLocation("South Asia");
         assertTrue(b.build().coveredCountries.contains("india"));
+    }
+
+    @Test
+    public void onlyFilteredCountriesHaveTheirOwnAction() {
+        FilterRules rules = rules(b -> {
+            b.addLocation("Turkey");
+            b.addLocation("South Asia");
+            b.setCountryAction("T\u00fcrkiye", false);
+            b.setCountryAction("South Asia", true);
+            b.setCountryAction("France", true);
+        });
+        assertEquals(1, rules.countryActions.size());
+        assertFalse(rules.countryActions.values().iterator().next());
+        FilterRules.Builder b = rules.toBuilder();
+        b.removeLocation("Turkey");
+        b.addLocation("Turkey");
+        assertTrue(b.build().countryActions.isEmpty());
+        FilterRules saved = FilterRules.fromJson("{\"locations\":[\"France\",\"Spain\"],\"countryActions\":"
+                + "{\"france\":\"highlight\",\"spain\":\"nonsense\",\"italy\":\"hide\"},\"maxAgeDays\":99999}");
+        assertEquals(Collections.singletonMap("france", true), saved.countryActions);
+        assertEquals(FilterRules.MAX_AGE_DAYS, saved.maxAgeDays);
     }
 
     @Test

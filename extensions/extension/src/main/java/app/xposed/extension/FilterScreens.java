@@ -31,6 +31,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.LongFunction;
 
 /**
  * X-Posed's Blocking settings: the saved filters, a page to add one and an editor for each
@@ -41,7 +42,9 @@ final class FilterScreens {
     private static final NumberFormat NUMBERS = NumberFormat.getIntegerInstance();
     private static final long[] FOLLOWING_PRESETS = {1000, 2500, 5000, 10000};
     private static final long[] POSTS_PRESETS = {25000, 50000, 100000, 250000};
-    private static final long SUGGESTED_FOLLOWING = 5000, SUGGESTED_POSTS = 100000, SUGGESTED_DIGITS = 5;
+    private static final long SUGGESTED_FOLLOWING = 5000, SUGGESTED_POSTS = 100000, SUGGESTED_DIGITS = 5,
+            SUGGESTED_AGE = 30;
+    private static final long[] AGE_PRESETS = {7, 30, 90, 365};
     private static final int UNDO_MILLIS = 6000;
     private static final String PROFILE_ONLY = "X's timelines leave this out, so it is known only for accounts "
             + "whose profile you opened in this session.";
@@ -55,7 +58,7 @@ final class FilterScreens {
         LABELS(Icons.LABEL, "Account labels", "Parody, commentary, fan and government accounts."),
         AFFILIATIONS(Icons.AFFILIATION, "Organization affiliation", "Organization names or handles."),
         LANGUAGES(Icons.LANGUAGES, "Post languages", "The language X detects in a post."),
-        ACTIVITY(Icons.CHART, "Activity and names", "Following, total posts and digits in account names."),
+        ACTIVITY(Icons.CHART, "Account rules", "New accounts, default pictures, following, total posts and digits in names."),
         WARNINGS(Icons.SHIELD, "Location warnings", "Accounts whose location X says may not be accurate."),
         ALWAYS_SHOW(Icons.AT_SIGN, "Always Show", "Accounts no filter hides or highlights.");
 
@@ -111,12 +114,18 @@ final class FilterScreens {
         page.section("Post filtering");
         page.note("Saved in the filter profile " + Filters.active().name + ".");
         FilterRules rules = Filters.rules();
+        page.toggle("Filter only replies in open threads", "All filters, including specific accounts, apply only to "
+                + "confirmed replies below the post you open. Home, Lists, people lists and the opened post stay as they are.",
+                rules.repliesOnly, on -> Filters.edit(b -> b.repliesOnly = on));
         page.toggle("Highlight matching posts in Lists", "Use Highlight in X List timelines, including Lists pinned "
                 + "to Home, even when the general setting is Hide. Other timelines keep the general setting.",
                 rules.highlightInLists, on -> Filters.edit(b -> b.highlightInLists = on));
         page.toggle("Hide replies and quotes of filtered posts", "Hide whole replies and quotes of posts that match a "
                 + "filter, even in Highlight or Lists. Show post reveals them.",
                 rules.hideRelatedPosts, on -> Filters.edit(b -> b.hideRelatedPosts = on));
+        page.toggle("Limit location filters to verified accounts", "Country and region filters match only accounts with "
+                + "a blue, gold or grey checkmark. Your other filters still apply to every account.",
+                rules.verifiedLocationsOnly, on -> Filters.edit(b -> b.verifiedLocationsOnly = on));
         page.section("Data sources");
         page.note("These apply to every filter profile.");
         globalToggle(page, "Use device country when available", "Use the country of the app an account connects "
@@ -271,6 +280,19 @@ final class FilterScreens {
         return Filters.rules().highlight ? "highlighted" : "hidden";
     }
 
+    /** What narrows or overrides the general mode, as sentences to append; "" when nothing does. */
+    private static String exceptions(FilterRules rules) {
+        int own = rules.countryActions.size();
+        return (own == 0 ? "" : own == 1 ? " 1 country has its own choice." : " " + own + " countries have their own choice.")
+                + (rules.repliesOnly ? " Only replies in open threads are filtered." : "");
+    }
+
+    /** A country's own choice, or null while it follows the general mode. */
+    private static String actionLabel(FilterRules rules, String location) {
+        Boolean own = rules.countryActions.get(Countries.canonicalKey(location));
+        return own == null ? null : own ? "Always highlight" : "Always hide";
+    }
+
     static int count(FilterRules r, Kind kind) {
         switch (kind) {
             case LOCATIONS:
@@ -291,7 +313,8 @@ final class FilterScreens {
                 return r.languages.size();
             case ACTIVITY:
                 return (r.minFollowing > 0 ? 1 : 0) + (r.minPosts > 0 ? 1 : 0)
-                        + (r.minHandleDigits > 0 ? 1 : 0) + (r.minNameDigits > 0 ? 1 : 0);
+                        + (r.minHandleDigits > 0 ? 1 : 0) + (r.minNameDigits > 0 ? 1 : 0)
+                        + (r.maxAgeDays > 0 ? 1 : 0) + (r.defaultAvatar ? 1 : 0);
             case WARNINGS:
                 return r.warnedAccounts ? 1 : 0;
             case ALWAYS_SHOW:
@@ -337,7 +360,8 @@ final class FilterScreens {
                         out.add(new Entry(kind, region.flag, region.name, coverage, b -> b.removeLocation(location), region.key));
                     } else {
                         String flag = Countries.flagFor(location);
-                        out.add(new Entry(kind, flag != null ? flag : Countries.UNKNOWN_FLAG, location, null,
+                        out.add(new Entry(kind, flag != null ? flag : Countries.UNKNOWN_FLAG, location,
+                                actionLabel(r, location),
                                 b -> b.removeLocation(location), null));
                     }
                 }
@@ -377,6 +401,12 @@ final class FilterScreens {
                 }
                 break;
             case ACTIVITY:
+                if (r.maxAgeDays > 0) {
+                    out.add(new Entry(kind, null, "Account age: " + ageLabel(r.maxAgeDays), null, b -> b.setMaxAgeDays(0), null));
+                }
+                if (r.defaultAvatar) {
+                    out.add(new Entry(kind, null, "Default profile picture", null, b -> b.defaultAvatar = false, null));
+                }
                 if (r.minFollowing > 0) {
                     out.add(new Entry(kind, null, "Following at least " + NUMBERS.format(r.minFollowing) + " accounts", null,
                             b -> b.setMinFollowing(0), null));
@@ -575,7 +605,7 @@ final class FilterScreens {
                 page.link(Icons.PLUS, "Add a filter", null, v -> showAdd(page.context, this::render));
                 return;
             }
-            page.note(summary(rules) + ". Matching posts are " + mode() + ". Tap a filter to edit it.");
+            page.note(summary(rules) + ". Matching posts are " + mode() + "." + exceptions(rules) + " Tap a filter to edit it.");
             page.link(Icons.PLUS, "Add a filter", null, v -> showAdd(page.context, this::render));
             String q = FilterText.term(query);
             int shown = 0;
@@ -606,8 +636,8 @@ final class FilterScreens {
 
         void render() {
             page.clear();
-            page.note("Choose what to match. Matching posts are " + mode() + ".");
             FilterRules rules = Filters.rules();
+            page.note("Choose what to match. Matching posts are " + mode() + "." + exceptions(rules));
             for (Kind kind : FILTERS) {
                 int n = count(rules, kind);
                 page.link(kind.glyph, kind.title, n > 0 ? kind.hint + " " + NUMBERS.format(n) + " saved." : kind.hint,
@@ -940,6 +970,12 @@ final class FilterScreens {
     private static Page activity(Context context) {
         Page page = new Page(context, Kind.ACTIVITY.title);
         FilterRules rules = Filters.rules();
+        page.section("New and empty accounts");
+        threshold(page, "Account age", "Accounts that joined X within this many days. Accounts whose join date isn't "
+                        + "known yet never match.", rules.maxAgeDays, AGE_PRESETS, FilterRules.MAX_AGE_DAYS, SUGGESTED_AGE,
+                FilterScreens::ageLabel, v -> Filters.edit(b -> b.setMaxAgeDays((int) v)));
+        page.toggle("Default profile picture", "Accounts that still use X's default profile picture.",
+                rules.defaultAvatar, on -> Filters.edit(b -> b.defaultAvatar = on));
         page.section("Activity");
         profileDetailsNotice(page, "Following and total posts");
         threshold(page, "Following", "Accounts that follow at least this many accounts. This counts who they follow, "
@@ -957,14 +993,19 @@ final class FilterScreens {
         return page;
     }
 
-    /** A threshold row: Off, presets or a custom number; inclusive, like X-Posed. */
     private static void threshold(Page page, String title, String help, long current, long[] presets, long max,
                                   long suggested, Threshold threshold) {
+        threshold(page, title, help, current, presets, max, suggested, FilterScreens::thresholdLabel, threshold);
+    }
+
+    /** A threshold row: Off, presets or a custom number, each shown through [label]. */
+    private static void threshold(Page page, String title, String help, long current, long[] presets, long max,
+                                  long suggested, LongFunction<String> label, Threshold threshold) {
         long[] now = {current};
-        TextView value = page.ui.text(thresholdLabel(current), 15, false, Ui.ACCENT);
+        TextView value = page.ui.text(label.apply(current), 15, false, Ui.ACCENT);
         Threshold set = v -> {
             now[0] = v;
-            value.setText(thresholdLabel(v));
+            value.setText(label.apply(v));
             threshold.set(v);
         };
         Runnable custom = () -> page.ask(title, "A whole number from 1 to " + NUMBERS.format(max)
@@ -980,17 +1021,21 @@ final class FilterScreens {
             values.add("0");
             String selected = now[0] == 0 ? "0" : "custom";
             for (long p : presets) {
-                labels.add(thresholdLabel(p));
+                labels.add(label.apply(p));
                 values.add(String.valueOf(p));
                 if (p == now[0]) selected = String.valueOf(p);
             }
-            labels.add(selected.equals("custom") ? "Custom: " + thresholdLabel(now[0]) : "Custom\u2026");
+            labels.add(selected.equals("custom") ? "Custom: " + label.apply(now[0]) : "Custom\u2026");
             values.add("custom");
             page.pick(title, labels.toArray(new String[0]), values.toArray(new String[0]), selected, picked -> {
                 if (picked.equals("custom")) custom.run();
                 else set.set(Long.parseLong(picked));
             });
         });
+    }
+
+    private static String ageLabel(long days) {
+        return days <= 0 ? "Off" : "Newer than " + NUMBERS.format(days) + (days == 1 ? " day" : " days");
     }
 
     private static String thresholdLabel(long value) {
@@ -1194,6 +1239,17 @@ final class FilterScreens {
             }
         }
 
+        /** Lets a filtered country hide or highlight its posts whatever the general mode is. */
+        private void pickAction(Item item) {
+            Boolean own = Filters.rules().countryActions.get(item.key);
+            String general = Filters.rules().highlight ? "Default (highlight)" : "Default (hide)";
+            page.pick(name(item), new String[]{general, "Hide", "Highlight"}, new String[]{"default", "hide", "highlight"},
+                    own == null ? "default" : own ? "highlight" : "hide", picked -> {
+                        Filters.edit(b -> b.setCountryAction(item.key, picked.equals("default") ? null : picked.equals("highlight")));
+                        notifyDataSetChanged();
+                    });
+        }
+
         /** Sets a region's countries (null: X's label only) and turns the region on when asked. */
         private void saveRegion(Countries.Region region, Set<String> countries, boolean activate) {
             Filters.edit(b -> {
@@ -1280,7 +1336,7 @@ final class FilterScreens {
             final LinearLayout root;
             final TextView flag, title, summary;
             final ImageView check;
-            final FrameLayout expand;
+            final FrameLayout expand, options;
             Item item;
 
             CheckRow() {
@@ -1308,6 +1364,9 @@ final class FilterScreens {
                 });
                 ((LinearLayout.LayoutParams) expand.getLayoutParams()).setMarginStart(ui.dp(4));
                 root.addView(expand);
+                options = page.iconButton(Icons.MORE, ui.secondary, "", v -> pickAction(item));
+                ((LinearLayout.LayoutParams) options.getLayoutParams()).setMarginStart(ui.dp(4));
+                root.addView(options);
                 root.setOnClickListener(v -> toggle(item));
                 root.setTag(this);
             }
@@ -1316,17 +1375,22 @@ final class FilterScreens {
                 this.item = item;
                 FilterRules rules = Filters.rules();
                 boolean region = item.type == REGION, member = item.type == MEMBER;
+                boolean choosable = item.type == COUNTRY && item.unlisted == null && isChecked(item);
                 String name = name(item);
-                root.setPaddingRelative(ui.dp(member ? 44 : 16), ui.dp(8), ui.dp(region ? 4 : 16), ui.dp(8));
+                root.setPaddingRelative(ui.dp(member ? 44 : 16), ui.dp(8), ui.dp(region || choosable ? 4 : 16), ui.dp(8));
                 String emoji = region ? item.region.flag : Countries.flagFor(name);
                 flag.setText(emoji != null ? emoji : Countries.UNKNOWN_FLAG);
                 title.setText(name);
                 String note = region ? regionSummary(item.region, rules) : member ? null : coveredBy(item.key, rules);
+                String action = choosable ? actionLabel(rules, item.key) : null;
+                if (action != null) note = note != null ? action + " \u00B7 " + note : action;
                 summary.setText(note != null ? note : "");
                 summary.setVisibility(note != null ? View.VISIBLE : View.GONE);
                 page.setChecked(check, isChecked(item));
                 Page.checkbox(root, () -> isChecked(item));
                 expand.setVisibility(region ? View.VISIBLE : View.GONE);
+                options.setVisibility(choosable ? View.VISIBLE : View.GONE);
+                options.setContentDescription("Hide or highlight " + name);
                 if (region) {
                     boolean open = expanded.contains(item.key);
                     ((ImageView) expand.getChildAt(0)).setImageDrawable((open ? Icons.COLLAPSE : Icons.EXPAND).asDrawable(ui.secondary));

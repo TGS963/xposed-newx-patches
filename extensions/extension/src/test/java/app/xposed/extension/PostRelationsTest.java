@@ -52,6 +52,35 @@ public class PostRelationsTest {
     }
 
     @Test
+    public void onlyConfirmedDescendantsAreRepliesBelowAPost() {
+        PostRelations relations = new PostRelations();
+        relations.put(post(1, "op", 0, null, 0));
+        relations.put(post(2, "opened", 1, "op", 0));
+        relations.put(post(3, "alice", 2, "opened", 0));
+        relations.put(post(4, "bob", 3, "alice", 0));
+        relations.put(post(5, "quoter", 0, null, 2));
+        relations.put(post(6, "a", 7, "b", 0));
+        relations.put(post(7, "b", 6, "a", 0));
+        assertTrue(relations.isReplyBelow(3, 2));
+        assertTrue(relations.isReplyBelow(4, 2));
+        for (long id : new long[]{0, 1, 2, 5, 6, 99}) assertFalse(relations.isReplyBelow(id, 2));
+        assertFalse(relations.isReplyBelow(3, 0));
+    }
+
+    @Test
+    public void withAnOpenedPostItsAncestorsNeverHideTheThread() {
+        PostRelations relations = new PostRelations();
+        relations.put(post(1, "spammer", 0, null, 0));
+        relations.put(post(2, "spammer", 1, "spammer", 0));
+        relations.put(post(3, "alice", 2, "spammer", 0));
+        assertNotNull(relations.find(3, PostRelationsTest::judge));
+        assertNull(relations.find(3, PostRelationsTest::judge, 2));
+        relations.put(post(4, "spammer", 2, "spammer", 0));
+        relations.put(post(5, "bob", 4, "spammer", 0));
+        assertNotNull(relations.find(5, PostRelationsTest::judge, 2));
+    }
+
+    @Test
     public void thePostItselfAndUnknownPostsNeverMatch() {
         PostRelations relations = new PostRelations();
         relations.put(post(1, "spammer", 0, null, 0));

@@ -67,6 +67,84 @@ public class FilterMatcherTest {
         assertEquals(Reason.NAME.bit, FilterMatcher.match(rules, who, null, null, false, noDetails));
     }
 
+    private static final long DAY = 24L * 60 * 60 * 1000;
+
+    private static FilterSubject account(boolean verified, long createdAt, boolean defaultAvatar) {
+        return new FilterSubject("someone", 42, null, null, null, null, null, null, false, null, -1, -1, false,
+                verified, createdAt, defaultAvatar);
+    }
+
+    @Test
+    public void newAccountsMatchByJoinDateFromEitherSource() {
+        FilterRules rules = rules(b -> b.setMaxAgeDays(30));
+        long now = System.currentTimeMillis();
+        assertEquals(Reason.ACCOUNT_AGE.bit, match(rules, account(false, now - 29 * DAY, false), null));
+        assertEquals(0, match(rules, account(false, now - 30 * DAY - 1000, false), null));
+        assertEquals(0, match(rules, account(false, 0, false), reported("Germany")));
+        AccountInfo looked = new AccountInfo("Germany", null, true, null, 0, AccountInfo.ORIGIN_X, 42,
+                new AccountInfo.Details(now - DAY, -1, 0, 0, null));
+        assertEquals(Reason.ACCOUNT_AGE.bit, match(rules, account(false, 0, false), looked));
+    }
+
+    @Test
+    public void malformedJoinDatesHaveNoAge() {
+        long now = 1800000000000L;
+        assertEquals(-1, FilterMatcher.ageDays(0, now));
+        assertEquals(-1, FilterMatcher.ageDays(1000000000000L, now));
+        assertEquals(-1, FilterMatcher.ageDays(now + 2 * DAY, now));
+        assertEquals(0, FilterMatcher.ageDays(now + 1000, now));
+        assertEquals(6, FilterMatcher.ageDays(now - 7 * DAY + 1, now));
+        assertEquals(7, FilterMatcher.ageDays(now - 7 * DAY, now));
+    }
+
+    @Test
+    public void defaultPicturesMatchByTheirFixedAddress() {
+        FilterRules rules = rules(b -> b.defaultAvatar = true);
+        assertEquals(Reason.DEFAULT_AVATAR.bit, match(rules, account(false, 0, true), null));
+        assertEquals(0, match(rules, account(false, 0, false), null));
+        assertTrue(FilterMatcher.isDefaultAvatar("https://abs.twimg.com/sticky/default_profile_images/default_profile_normal.png"));
+        assertEquals(false, FilterMatcher.isDefaultAvatar("https://pbs.twimg.com/profile_images/1/a_normal.jpg"));
+        assertEquals(false, FilterMatcher.isDefaultAvatar(null));
+    }
+
+    @Test
+    public void locationFiltersCanSkipUnverifiedAccountsOnly() {
+        FilterRules rules = rules(b -> {
+            b.addLocation("Germany");
+            b.defaultAvatar = true;
+            b.verifiedLocationsOnly = true;
+        });
+        assertEquals(Reason.DEFAULT_AVATAR.bit, match(rules, account(false, 0, true), reported("Germany")));
+        assertEquals(Reason.COUNTRY.bit, match(rules, account(true, 0, false), reported("Germany")));
+    }
+
+    @Test
+    public void aCountrysOwnActionOverridesTheGeneralMode() {
+        FilterRules rules = rules(b -> {
+            b.addLocation("France");
+            b.addLocation("Japan");
+            b.addLocation("Spain");
+            b.setCountryAction("France", true);
+            b.setCountryAction("Japan", false);
+            b.addName("bot");
+            b.warnedAccounts = true;
+        });
+        int france = match(rules, user("Someone", null), reported("France"));
+        int japan = match(rules, user("Someone", null), reported("Japan"));
+        int spain = match(rules, user("Someone", null), reported("Spain"));
+        assertEquals("Country", Reason.summary(france));
+        assertTrue(FilterMatcher.highlights(france, false));
+        assertEquals(false, FilterMatcher.highlights(japan, true));
+        assertEquals(false, FilterMatcher.highlights(spain, false));
+        assertTrue(FilterMatcher.highlights(spain, true));
+        assertTrue(FilterMatcher.highlights(france | Reason.REGION.bit, false));
+        // Another filter that matched as well keeps the general mode; Hide wins regardless.
+        assertEquals(false, FilterMatcher.highlights(match(rules, user("a bot", null), reported("France")), false));
+        assertEquals(false, FilterMatcher.highlights(match(rules, user("a bot", null), reported("Japan")), true));
+        AccountInfo warned = new AccountInfo("France", "Web", false, null, 0, AccountInfo.ORIGIN_X, 42);
+        assertEquals(false, FilterMatcher.highlights(match(rules, user("Someone", null), warned), false));
+    }
+
     @Test
     public void noFiltersMatchNothing() {
         assertEquals(0, match(FilterRules.EMPTY, user("Name 12345", "bio"), reported("Germany")));

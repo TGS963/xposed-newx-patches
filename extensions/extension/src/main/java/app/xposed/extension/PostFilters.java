@@ -7,6 +7,8 @@ import android.util.Log;
  * highlight, and to person rows in people lists, which are only ever highlighted.
  */
 final class PostFilters {
+    private static final String THREAD_KEY = "\u0000thread";
+
     private static Object lastHost;
     private static boolean lastHostIsList;
     private static volatile boolean listsBroken;
@@ -35,6 +37,10 @@ final class PostFilters {
             Observed.viewer(ModelBridge.viewerId(post));
             postId = ModelBridge.postId(post);
         }
+        if (Filters.rules().repliesOnly) {
+            boolean inside = post != null ? postInScope(post, postId, composer, focal) : quoteInScope(handle, composer);
+            if (!inside) return original;
+        }
         int reasons = Verdicts.forPost(user, handle, userId, Observed.language(postId), post == null);
         if (post != null && !focal && Placeholders.related(post, postId, handle, userId, original, padding, composer)) {
             return Hooks.HIDE;
@@ -60,6 +66,49 @@ final class PostFilters {
         if (focal && !FilterMatcher.Reason.ACCOUNT.in(reasons)) return Filters.Action.HIGHLIGHT;
         if (Filters.rules().highlightInLists && inList(composer)) return Filters.Action.HIGHLIGHT;
         return action;
+    }
+
+    /**
+     * With "Filter only replies in open threads", whether a post is a reply below the post
+     * opened in its timeline. Remembers the opened post, and which quotes are in scope.
+     */
+    private static boolean postInScope(Object post, long postId, Object composer, boolean focal) {
+        States.observe(THREAD_KEY);
+        Object host = host(composer);
+        // Replies can compose before the opened post, so they compose again once it is known.
+        if (focal && ReplyScope.open(host, postId)) States.changedLater(THREAD_KEY);
+        boolean inside = !focal && ReplyScope.contains(host, postId, Observed.RELATIONS);
+        ReplyScope.noted(postId, inside);
+        Object quoted = ModelBridge.quotedPost(post);
+        if (quoted != null) {
+            Object author = ModelBridge.postAuthor(quoted);
+            ReplyScope.quote(host, ModelBridge.postId(quoted),
+                    author != null ? FilterText.handle(ModelBridge.screenName(author)) : null, inside);
+        }
+        return inside;
+    }
+
+    /** Whether a quote, by the quoted post's id or its author's handle, belongs to a post in scope. */
+    static boolean quoteInScope(Object idOrHandle, Object composer) {
+        States.observe(THREAD_KEY);
+        return ReplyScope.containsQuote(host(composer), idOrHandle);
+    }
+
+    /** The post opened in the timeline being composed while only replies are filtered, else 0. */
+    static long threadRoot(Object composer) {
+        return Filters.rules().repliesOnly ? ReplyScope.root(host(composer)) : 0;
+    }
+
+    /** The timeline being composed, or null outside timelines and when X's code changed. Main thread. */
+    private static Object host(Object composer) {
+        if (listsBroken || composer == null) return null;
+        try {
+            return ComposeBridge.timelineHost(composer);
+        } catch (Throwable t) {
+            listsBroken = true;
+            Log.e(Hooks.TAG, "Timelines can't be told apart", t);
+            return null;
+        }
     }
 
     /** True when the composable being composed is in a curated List's timeline. Main thread. */
@@ -88,6 +137,8 @@ final class PostFilters {
         Users.put(userId, handle);
         Observed.user(handle, user);
         States.observe(handle);
+        // People aren't replies, so replies-only mode leaves them alone, as X-Posed does.
+        if (Filters.rules().repliesOnly) return original;
         int reasons = Verdicts.forPost(user, handle, userId, null, false);
         return reasons != 0 ? Highlights.apply(original) : original;
     }

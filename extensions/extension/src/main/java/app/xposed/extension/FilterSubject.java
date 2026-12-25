@@ -25,10 +25,24 @@ final class FilterSubject {
     final long following, posts;
     /** True when X reports that the signed-in account follows this one; false also when X didn't say. */
     final boolean followedByMe;
+    /** True when X shows a blue, gold or grey checkmark. */
+    final boolean verified;
+    /** When the account joined X, in epoch millis; 0 when unknown. */
+    final long createdAt;
+    /** True when the account is known to use X's default profile picture. */
+    final boolean defaultAvatar;
 
     FilterSubject(String handle, long userId, String displayName, String bio, String profileLocation,
                   List<String> websiteUrls, List<String> bioUrls, String label, boolean government,
                   String affiliation, long following, long posts, boolean followedByMe) {
+        this(handle, userId, displayName, bio, profileLocation, websiteUrls, bioUrls, label, government, affiliation,
+                following, posts, followedByMe, false, 0, false);
+    }
+
+    FilterSubject(String handle, long userId, String displayName, String bio, String profileLocation,
+                  List<String> websiteUrls, List<String> bioUrls, String label, boolean government,
+                  String affiliation, long following, long posts, boolean followedByMe, boolean verified,
+                  long createdAt, boolean defaultAvatar) {
         this.handle = handle;
         this.userId = userId;
         this.displayName = displayName;
@@ -42,6 +56,9 @@ final class FilterSubject {
         this.following = following;
         this.posts = posts;
         this.followedByMe = followedByMe;
+        this.verified = verified;
+        this.createdAt = createdAt;
+        this.defaultAvatar = defaultAvatar;
     }
 
     /** An account known only by its handle and id, as in client events for unseen posts. */

@@ -70,6 +70,7 @@ final class Placeholders {
             Observed.user(handle, user);
             Observed.viewer(ModelBridge.viewerId(post));
             States.observe(handle);
+            if (Filters.rules().repliesOnly && !PostFilters.quoteInScope(ModelBridge.postId(post), composer)) return false;
             int reasons = Verdicts.forPost(user, handle, userId, null, true);
             if (PostFilters.action(reasons, composer, false) != Filters.Action.HIDE) return false;
             notice = notice("q", ModelBridge.postId(post), reasons, "Quoted post hidden\n", "Show quoted post");
@@ -98,7 +99,7 @@ final class Placeholders {
         Object fill;
         try {
             if (Verdicts.isExempt(handle, userId)) return false;
-            PostRelations.Source source = relatedSource(post, postId);
+            PostRelations.Source source = relatedSource(post, postId, PostFilters.threadRoot(composer));
             if (source == null) return false;
             String relation = source.quote ? "Quotes a filtered post" : "Replies to a filtered post";
             notice = notice("r", postId, source.reasons, "Post hidden\n" + relation + " \u00B7 ", "Show post");
@@ -115,7 +116,7 @@ final class Placeholders {
     }
 
     /** The quoted post's author when it is shown in this post, else the walk over known relations. */
-    private static PostRelations.Source relatedSource(Object post, long postId) {
+    private static PostRelations.Source relatedSource(Object post, long postId, long root) {
         Object quoted = ModelBridge.quotedPost(post);
         if (quoted != null) {
             Object author = ModelBridge.postAuthor(quoted);
@@ -125,7 +126,7 @@ final class Placeholders {
                 if (reasons != 0) return new PostRelations.Source(true, reasons);
             }
         }
-        return Observed.RELATIONS.find(postId, p -> Verdicts.forKnownPost(p.author, p.authorId, p.language));
+        return Observed.RELATIONS.find(postId, p -> Verdicts.forKnownPost(p.author, p.authorId, p.language), root);
     }
 
     /**

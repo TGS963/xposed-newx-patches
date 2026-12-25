@@ -70,6 +70,11 @@ final class States {
         if (h != null) write(h);
     }
 
+    /** As {@link #changed}, but after the current composition, for changes noticed while composing. */
+    static void changedLater(String key) {
+        main.post(() -> changed(key));
+    }
+
     /** Recomposes everything we hooked, e.g. after a settings or theme change. */
     static void changedAll() {
         Object g;

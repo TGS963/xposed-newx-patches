@@ -2,19 +2,21 @@
 
 [Morphe](https://morphe.software) patches that bring
 [X-Posed](https://github.com/xaitax/x-account-location-device)'s account location badges and
-country filters to the Compose-based X (Twitter) Android app ("NewX"). This is a port of
+country filters to the Compose-based X (Twitter) Android app ("NewX"). This is a fork of
+[Sylonin/xposed-newx-patches](https://github.com/Sylonin/xposed-newx-patches) with the filters
+X-Posed added in 5.0 and 5.1. That project is a port of
 [AetherMagee/xposed-patches](https://github.com/AetherMagee/xposed-patches), which targets
 the older X 12.19.1.
 
 ## Install
 
 Add this repository as a patch source in Morphe Manager:
-https://morphe.software/add-source?github=Sylonin/xposed-newx-patches
+https://morphe.software/add-source?github=xyz-user/xyz-patches
 
 Then patch the NewX APKM from APKMirror, version 12.50.0-prod.01 or newer. The patch refuses
-older versions. 12.53.0-prod.01 has been tested on its own and together with
+older versions. Before this fork, 12.53.0-prod.01 was tested on its own and together with
 [piko](https://github.com/crimera/piko) 3.13.0-dev.3, and 12.50.0-prod.01 together with piko
-3.13.0-dev.1. piko's "NewX: Hide premium upsell" fails on 12.53, so turn it off there. piko
+3.13.0-dev.1. The filters added in this fork have not been tested on a device yet. piko's "NewX: Hide premium upsell" fails on 12.53, so turn it off there. piko
 now contains the NewX patches of the archived piko-newx. Newer versions have not been tested.
 The patch finds X's code by its structure, not by its obfuscated names, and stops with an
 error instead of producing a broken app if something doesn't match.
@@ -52,6 +54,7 @@ error instead of producing a broken app if something doesn't match.
   - Parody, Commentary, Fan and government labels;
   - post language;
   - following count, total posts, and digits in the handle or display name;
+  - account age, such as accounts newer than 30 days, and X's default profile picture;
   - X's location warning.
 
   A filtered quoted account only affects its quote card, and quotes ignore language and
@@ -62,7 +65,10 @@ error instead of producing a broken app if something doesn't match.
   complete.
 - **Filter profiles**: named sets of filters to create, rename, delete and switch. Each
   signed-in X account remembers its profile; badge settings and the cache stay shared.
-- **Filter behavior**: per profile, keep Highlight in X List timelines while other timelines
+- **Hide or highlight per country**: give a filtered country its own choice from the menu beside
+  it, for example hide one country and highlight another. Other countries follow the profile.
+- **Filter behavior**: per profile, filter only replies below a post you open, limit country and
+  region filters to accounts with a checkmark, keep Highlight in X List timelines while other timelines
   hide, and hide replies and quotes of filtered posts (with "Show post"). For every profile:
   take the country from the connection source ("Switzerland App Store") instead of the
   account location, and turn off filters on bios, links and counts.
@@ -134,18 +140,27 @@ GITHUB_ACTOR=<user> GITHUB_TOKEN=$(gh auth token) ./gradlew :patches:buildAndroi
 
 The bundle is written to `patches/build/libs/patches-<version>.mpp`. With Nix, `devenv shell`
 provides the toolchain and token. Unit tests for the filter logic run with
-`./gradlew :extensions:extension:testDebugUnitTest`. How the patch finds and hooks X's code is
+`./gradlew :extensions:extension:testDebugUnitTest`, and before every release. How the patch finds and hooks X's code is
 described in [docs/HOOKS.md](docs/HOOKS.md).
 
 The country, region and language tables in `CountryData.java` are generated from an X-Posed
 checkout with `node tools/generate-country-data.mjs <checkout>`.
+
+## Keeping it up to date
+
+`node tools/check-upstreams.mjs` shows what changed in X-Posed, piko and Sylonin's port since the
+versions recorded in `upstreams.json`. In Claude Code, ask Claude to "update the patches", or type
+`/update-patches`: it follows
+[.claude/skills/update-patches/SKILL.md](.claude/skills/update-patches/SKILL.md).
 
 ## Credits
 
 Built on [X-Posed](https://github.com/xaitax/x-account-location-device) by Alexander Hagenah
 (MIT): badge design, country, region and language tables, the filter rules and their matching,
 icons and the community cache. The settings icons are [Lucide](https://lucide.dev) icons (ISC),
-as X-Posed uses them. Ported from
+as X-Posed uses them. Forked from
+[xposed-newx-patches](https://github.com/Sylonin/xposed-newx-patches) by Sylonin (GPLv3), which
+supplies the NewX hooks. Ported from
 [xposed-patches](https://github.com/AetherMagee/xposed-patches) by AetherMagee (GPLv3), which
 supplies the extension and the patch structure. Project setup and release tooling come from the
 [Morphe patches template](https://github.com/MorpheApp/morphe-patches-template). Follows the

@@ -246,7 +246,7 @@ final class Filters {
     /** What to do with a post that matched these reasons. */
     static Action action(int reasons) {
         if (reasons == 0) return Action.NONE;
-        return rules().highlight ? Action.HIGHLIGHT : Action.HIDE;
+        return FilterMatcher.highlights(reasons, rules().highlight) ? Action.HIGHLIGHT : Action.HIDE;
     }
 
     private static void save(State next) {

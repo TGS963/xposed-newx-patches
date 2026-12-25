@@ -12,7 +12,7 @@ import java.util.Set;
  * cache. Only ids, author handles and languages; no text. Thread-safe.
  */
 final class PostRelations {
-    static final int LIMIT = 5000, MAX_DEPTH = 32, MAX_NODES = 128;
+    static final int LIMIT = 5000, MAX_DEPTH = 32, MAX_NODES = 128, MAX_REPLY_DEPTH = 64;
 
     /** One post: its author and the posts it replies to and quotes. 0 and null mean unknown. */
     static final class Relation {
@@ -84,19 +84,40 @@ final class PostRelations {
     }
 
     /**
+     * True when explicit reply links lead from the post [id] up to the post [root]. A post is
+     * not a reply to itself, and an unknown link proves nothing.
+     */
+    boolean isReplyBelow(long id, long root) {
+        if (root == 0 || id == 0 || id == root) return false;
+        Set<Long> seen = new HashSet<>();
+        long next = id;
+        while (next != 0 && next != root && seen.size() < MAX_REPLY_DEPTH && seen.add(next)) {
+            Relation post = get(next);
+            next = post != null ? post.replyToId : 0;
+        }
+        return next == root;
+    }
+
+    Source find(long id, Judge judge) {
+        return find(id, judge, 0);
+    }
+
+    /**
      * The nearest post that the post [id] replies to or quotes, directly or through a chain
      * of up to {@link #MAX_DEPTH} posts, whose author matches a filter. The relation is the
-     * first step from [id], as X-Posed names it. Null when none is known to match.
+     * first step from [id], as X-Posed names it. Null when none is known to match. With an
+     * opened post as [root], replies are followed only below it, so that it and what it
+     * replies to never hide their whole thread.
      */
-    Source find(long id, Judge judge) {
-        Relation root = get(id);
-        if (root == null) return null;
+    Source find(long id, Judge judge, long root) {
+        Relation start = get(id);
+        if (start == null) return null;
         Set<Long> visited = new HashSet<>();
         visited.add(id);
         List<Relation> pending = new ArrayList<>();
         List<Integer> depths = new ArrayList<>();
         List<Boolean> viaQuote = new ArrayList<>();
-        pending.add(root);
+        pending.add(start);
         depths.add(0);
         viaQuote.add(null);
         for (int i = 0; i < pending.size() && i < MAX_NODES; i++) {
@@ -111,6 +132,7 @@ final class PostRelations {
                 long parentId = quote ? current.quoteId : current.replyToId;
                 if (parentId == 0 || visited.contains(parentId) || visited.size() >= MAX_NODES) continue;
                 visited.add(parentId);
+                if (!quote && root != 0 && !isReplyBelow(parentId, root)) continue;
                 Relation known = get(parentId);
                 String author = known != null && known.author != null ? known.author : quote ? null : current.replyToAuthor;
                 // A parent known only by id has no author to judge.

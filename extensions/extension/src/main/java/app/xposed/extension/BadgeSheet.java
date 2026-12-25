@@ -141,7 +141,9 @@ final class BadgeSheet implements Lookup.Listener {
         String location = info.country(Settings.sources().deviceCountry);
         if (location != null) {
             boolean filtered = rules.locationKeys.contains(Countries.canonicalKey(location));
-            TextView toggle = ui.pill(filtered ? stop + location : start + "posts from " + location, !filtered, v -> {
+            Boolean own = rules.countryActions.get(Countries.canonicalKey(location));
+            String stopHere = own == null ? stop : own ? "Stop highlighting " : "Stop hiding ";
+            TextView toggle = ui.pill(filtered ? stopHere + location : start + "posts from " + location, !filtered, v -> {
                 Filters.edit(b -> {
                     if (filtered) b.removeLocation(location);
                     else b.addLocation(location);
