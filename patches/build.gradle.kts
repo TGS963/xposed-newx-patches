@@ -1,13 +1,16 @@
 group = "app.xposed"
 
+// GitHub Actions sets this to the repository that builds the release.
+val repository = providers.environmentVariable("GITHUB_REPOSITORY").getOrElse("xyz-user/xyz-patches")
+
 patches {
     about {
-        name = "X-Posed Patches for NewX"
+        name = "X-Posed Patches for NewX (fork)"
         description = "X-Posed account location badges for the Compose-based X (NewX)"
-        source = "https://github.com/Sylonin/xposed-newx-patches"
-        author = "Sylonin. Based on AetherMagee's xposed-patches and X-Posed by Alexander Hagenah"
+        source = "https://github.com/$repository"
+        author = "Fork of Sylonin's xposed-newx-patches. Based on AetherMagee's xposed-patches and X-Posed by Alexander Hagenah"
         contact = "na"
-        website = "https://github.com/Sylonin/xposed-newx-patches"
+        website = "https://github.com/$repository"
         license = "GPLv3"
     }
 }
