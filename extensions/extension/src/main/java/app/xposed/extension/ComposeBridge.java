@@ -137,6 +137,14 @@ public final class ComposeBridge {
         throw notPatched();
     }
 
+    /**
+     * {@code AndroidView(factory, modifier, update)}: factory makes the view from a Context, update
+     * runs with it when the row is new or shows something else.
+     */
+    public static void androidView(Function1<?, ?> factory, Object modifier, Function1<?, ?> update, Object composer) {
+        throw notPatched();
+    }
+
     /** The timeline X is composing, from its CompositionLocal, or null outside timelines. */
     public static Object timelineHost(Object composer) {
         throw notPatched();

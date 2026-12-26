@@ -1,3 +1,39 @@
+## [5.2.0-dev.6](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.5...v5.2.0-dev.6) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* redraw blocked posts in X's own layout as soon as they load ([97f2a25](https://github.com/TGS963/xposed-newx-patches/commit/97f2a25dd06bbdc053081b922adbec89ce227484))
+
+## [5.2.0-dev.5](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.4...v5.2.0-dev.5) (2026-12-26)
+
+### ✨ New Features
+
+* load blocked posts faster, from FxTwitter first, and keep them on the phone ([25fdfa5](https://github.com/TGS963/xposed-newx-patches/commit/25fdfa5971cec28a14657351a7f86af9c9e15e22))
+
+## [5.2.0-dev.4](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.3...v5.2.0-dev.4) (2026-12-25)
+
+### ✨ New Features
+
+* show saved blocked posts in X's own layout, and remember their bookmarks ([272f9e7](https://github.com/TGS963/xposed-newx-patches/commit/272f9e778230e3ec84dd457c77016c6da4706e7c))
+
+## [5.2.0-dev.3](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.2...v5.2.0-dev.3) (2026-12-25)
+
+### ✨ New Features
+
+* show blocked posts in X's own layout, with downloads, and fill in profiles ([c2e4d78](https://github.com/TGS963/xposed-newx-patches/commit/c2e4d781325c4c6e8b8e60eba45809be513012f9))
+
+## [5.2.0-dev.2](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.1...v5.2.0-dev.2) (2026-12-25)
+
+### ✨ New Features
+
+* show blocked posts in the timeline, with reposts, videos and GIFs ([adbb0df](https://github.com/TGS963/xposed-newx-patches/commit/adbb0df831b903b42a2e42411d51cc938c458089))
+
+## [5.2.0-dev.1](https://github.com/TGS963/xposed-newx-patches/compare/v5.1.0...v5.2.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* add an optional patch that shows posts blocked by local regulations ([da42220](https://github.com/TGS963/xposed-newx-patches/commit/da422209e433e11cfc3cf1828225e891dd07c283))
+
 ## [5.1.0](https://github.com/TGS963/xposed-newx-patches/compare/v5.0.1...v5.1.0) (2026-12-25)
 
 ### 🐛 Bug Fixes

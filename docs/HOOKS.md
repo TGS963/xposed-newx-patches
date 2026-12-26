@@ -196,6 +196,43 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
 - "Show" adds the post to a reveal set and writes a `MutableIntState` the hook read, which
   recomposes the item with X's own card.
 
+### Posts blocked by local regulations
+
+- A separate patch, off by default, that depends on the main one. X's servers send only the id and
+  a message for a post they withhold, so no hook can bring the post back from X's own data.
+- `"UnavailablePost(postId="`: its constructor calls `Hooks.onUnavailablePost(id, message)`, which
+  remembers the message object. X's unavailable rows pass that same object to the notice.
+- Every GraphQL answer goes through `Hooks.onAnswer` in Apollo's HTTP call, found by "Failed to
+  execute GraphQL http network request", right where the awaited `okhttp3.Response` is cast.
+  `BlockedAnswers` puts withheld posts back into the JSON in X's own format, so X draws them
+  itself. If anything fails, X reads the original text.
+- `XPost` writes that format. X's reader fails the whole page when a required field is missing;
+  `BlockedAnswersTest.assertReadable` lists the ones 12.53 requires. Check them on a new version.
+- Profile rows are sorted by `sort_index` alone and are numbered one apart. `BlockedAnswers.spread`
+  moves every row of the profile tabs it fills, so there is room for posts between them.
+- X draws timelines from its database, so an unavailable post that was saved stays that way.
+  The static method `(Map, row, int, Set)` that reads a saved post has its result replaced at each
+  call: `SavedPosts` gives the real post, made from kept JSON by X's own reader and mapper
+  (`ModelBridge.postFromAnswer`, with Apollo's empty scalar adapters).
+- When a saved post is loaded later, `PostsDatabase` adds a millisecond to its row's time through
+  X's own Room database. X's timelines watch that table, so they read the post again and draw it.
+- `PostServices` asks FxTwitter's `/2/thread/<id>` first. Its `/status/<id>` is slower and often
+  times out, and so does the full list `/statuses`, which pages don't wait for after it failed.
+  VxTwitter refuses requests for up to an hour after about 20 in a row, so it is only the backup,
+  and `PostStore` keeps every answer on the phone.
+- X's bookmark request needs only the post's id. `Bookmarks` remembers it, as later answers don't say.
+- The rest is the fallback, for posts that couldn't be loaded in time:
+- The notice calls `Hooks.onNotice(message, modifier, composer)` at entry. For a remembered message
+  it draws `BlockedPostView` through Compose's `AndroidView`, found by its signature in
+  `androidx.compose.ui.viewinterop`, and returns. Only messages that say "local regulation" are
+  remembered, so deleted, private and blocked-account notices stay as they are.
+- `"PostResultsFragment(id="` carries `rest_id` even when `result` is null. The timeline row mapper,
+  the static method that reads `"TimelineTweetFragment(tweet_results="` and calls the
+  `(PostResultsFragment, Boolean)` post mapper, skips such rows. Its call goes through
+  `ModelBridge.timelinePost`, which makes a `TombstonedPost` with our own message. Those rows only
+  show a post that VxTwitter reports as sensitive. That X's answers contain such rows for blocked
+  posts on profiles is not confirmed.
+
 ### Lists and related posts
 
 - List timelines: X's timeline screen provides its component through a CompositionLocal that

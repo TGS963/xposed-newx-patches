@@ -1,11 +1,38 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "5.1.0",
+  "version": "5.2.0-dev.6",
   "patches": [
     {
       "name": "Account location badges",
       "description": "Shows X-Posed style country badges next to names, in profile and chat headers, and highlights or hides posts from chosen countries, without reporting passive engagement with them. Data comes from the X-Posed community cache, falling back to X's \"About this account\". Tap a badge for account details and settings. Posts can be shared as images.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "NewX",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show posts blocked by local regulations",
+      "description": "Shows posts X hides in your country like any other post, with X's own media viewer and downloads. Blocked posts, and profiles that seem to miss posts, are loaded from FxTwitter or VxTwitter. These third-party services then see the post's or profile's ID and your IP address. Works with X in English.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {

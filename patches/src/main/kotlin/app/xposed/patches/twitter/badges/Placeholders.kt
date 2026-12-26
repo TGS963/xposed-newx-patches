@@ -33,14 +33,14 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * call to action, (message, cta, onLink, modifier, onClick, composer, changed). It is the only
  * static composable of this shape whose message and call to action share a type (RichText).
  */
-private object NoticeFingerprint : Fingerprint(
+internal object NoticeFingerprint : Fingerprint(
     isStatic = true,
     returnType = "V",
     parameters = listOf("L", "L", FUNCTION1, MODIFIER, FUNCTION0, COMPOSER, "I"),
     custom = { method, _ -> method.parameterTypes[0] == method.parameterTypes[1] },
 )
 
-private object UnavailablePostToStringFingerprint : Fingerprint(
+internal object UnavailablePostToStringFingerprint : Fingerprint(
     name = "toString",
     strings = listOf("UnavailablePost(postId="),
 )

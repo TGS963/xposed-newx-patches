@@ -313,4 +313,60 @@ public final class ModelBridge {
     public static String operationName(Object operation) {
         throw notPatched();
     }
+
+    /**
+     * X's post for a timeline row, or null when the row has none. For rows that carry only an id,
+     * {@link Hooks#onMissingPost} decides whether they become an unavailable post.
+     */
+    public static Object timelinePost(Object fragment, boolean flag) {
+        throw notPatched();
+    }
+
+    /** The path of the request an okhttp3.Response answers, or null when it isn't a successful one. */
+    static String answerPath(Object response) {
+        throw new UnsupportedOperationException();
+    }
+
+    /** Reads the whole body of an okhttp3.Response, which can be done only once. */
+    static String answerText(Object response) {
+        throw new UnsupportedOperationException();
+    }
+
+    /** A copy of an okhttp3.Response with another body. */
+    static Object answerWith(Object response, String text) {
+        throw new UnsupportedOperationException();
+    }
+
+    /** The id of an unavailable post, or null when [post] is something else. */
+    static Object tombstoneId(Object post) {
+        throw new UnsupportedOperationException();
+    }
+
+    /** The notice (RichText) of an unavailable post. */
+    static Object tombstoneReason(Object post) {
+        throw new UnsupportedOperationException();
+    }
+
+    /** Makes X's post from a "TweetResults" JSON object, with X's own reader and mapper. Null when it can't be shown. */
+    static Object postFromAnswer(String json) {
+        throw new UnsupportedOperationException();
+    }
+
+    // X's post database, an androidx.room.RoomDatabase. Not on the main thread.
+
+    static void databaseBegin(Object database) {
+        throw new UnsupportedOperationException();
+    }
+
+    static void databaseRun(Object database, String sql) {
+        throw new UnsupportedOperationException();
+    }
+
+    static void databaseCommit(Object database) {
+        throw new UnsupportedOperationException();
+    }
+
+    static void databaseEnd(Object database) {
+        throw new UnsupportedOperationException();
+    }
 }

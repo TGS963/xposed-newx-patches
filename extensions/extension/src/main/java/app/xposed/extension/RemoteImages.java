@@ -19,7 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Profile pictures and affiliation badges for the account sheet, from X's image server only.
+ * Profile pictures, affiliation badges and blocked posts' pictures, from X's image server only.
  * Loaded when the sheet opens, kept in memory, never written to disk.
  */
 final class RemoteImages {
@@ -28,10 +28,10 @@ final class RemoteImages {
         void onImage(Bitmap bitmap);
     }
 
-    private static final int TIMEOUT_MS = 8000;
-    private static final int MAX_BYTES = 1024 * 1024;
+    private static final int TIMEOUT_MS = 15_000;
+    private static final int MAX_BYTES = 20 * 1024 * 1024;
 
-    private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(8 * 1024 * 1024) {
+    private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(32 * 1024 * 1024) {
         @Override
         protected int sizeOf(String key, Bitmap value) {
             return value.getAllocationByteCount();
@@ -55,7 +55,7 @@ final class RemoteImages {
     }
 
     /**
-     * Loads [url] (from {@link AccountCard#imageUrl} or {@link AccountCard#avatarUrl}), scaled down
+     * Loads [url] (from {@link AccountCard} or {@link BlockedPost}, which check its host), scaled down
      * to about [sizePx], and calls back on the main thread. Main thread.
      */
     static void load(String url, int sizePx, Callback callback) {

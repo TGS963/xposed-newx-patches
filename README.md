@@ -16,7 +16,8 @@ https://morphe.software/add-source?github=TGS963/xposed-newx-patches
 Then patch the NewX APKM from APKMirror, version 12.50.0-prod.01 or newer. The patch refuses
 older versions. Before this fork, 12.53.0-prod.01 was tested on its own and together with
 [piko](https://github.com/crimera/piko) 3.13.0-dev.3, and 12.50.0-prod.01 together with piko
-3.13.0-dev.1. The filters added in this fork have not been tested on a device yet. piko's "NewX: Hide premium upsell" fails on 12.53, so turn it off there. piko
+3.13.0-dev.1. The filters added in this fork, and settings import and export, have been tried on a
+phone. piko's "NewX: Hide premium upsell" fails on 12.53, so turn it off there. piko
 now contains the NewX patches of the archived piko-newx. Newer versions have not been tested.
 The patch finds X's code by its structure, not by its obfuscated names, and stops with an
 error instead of producing a broken app if something doesn't match.
@@ -88,6 +89,16 @@ error instead of producing a broken app if something doesn't match.
   undo, an editor for each filter type, highlight contrast, posts seen per country, cache hit
   rates and contributions, in pages styled like X's own. Open them from the account sheet.
 
+A second patch, **Show posts blocked by local regulations**, is off unless you select it while
+patching. X leaves some posts out in certain countries, such as sensitive posts in India. The
+patch puts them back, so X shows them like any other post: with its own layout, image viewer and
+video player, and with downloads allowed. On profiles it also adds sensitive posts that X leaves
+out without a trace, under Posts, Media, Photos, Videos and Reposts. Liking, reposting,
+replying and bookmarking go to X as usual, and X may refuse them, because it still withholds these
+posts from you. It works with X in English, and
+only for posts VxTwitter or FxTwitter can find. When those services are slow, pull down to
+refresh after a few seconds.
+
 Lookups go to the X-Posed community cache first, in batches of up to 100 handles. Misses
 fall back to X's own "About this account" query, sent through the app's own signed-in
 client. Fresh English results are contributed back to the cache, like the extension does.
@@ -114,20 +125,29 @@ loads profile pictures and affiliation badges from X's image server (`pbs.twimg.
 keeps them in memory only. Card images are made on the device. Copy and Share hand them to
 other apps through X's own file provider; Save adds them to Pictures/X-Posed.
 
+With "Show posts blocked by local regulations" selected, FxTwitter (`api.fxtwitter.com`) gets the
+ID of each blocked post X sends, and the account ID of profiles you open that seem to miss posts:
+ones with sensitive posts, or with few posts on a page. VxTwitter (`api.vxtwitter.com`) gets the
+IDs of posts FxTwitter doesn't give, and FxTwitter then gets their authors' handles. Both are third-party services that also see your IP address. Your X session is
+never sent there. Pictures and videos load from X's own media servers. X's app keeps these posts
+in its own timeline cache, like any other post, and the patch keeps up to 1,000 lookups for
+up to 30 days, and which posts you bookmarked, on your phone.
+
 Post cards use only what X already loaded for the post. The photos on them load from X's
 image server. "Open in X" opens X's own composer and posts nothing by itself.
 
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v5.1.0](https://github.com/TGS963/xposed-newx-patches/releases/tag/v5.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
+> **[v5.2.0-dev.6](https://github.com/TGS963/xposed-newx-patches/releases/tag/v5.2.0-dev.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
 <details open>
-<summary>📦 NewX&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>📦 NewX&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Account location badges](#account-location-badges) | Shows X-Posed style country badges next to names, in profile and chat headers, and highlights or hides posts from chosen countries, without reporting passive engagement with them. Data comes from the X-Posed community cache, falling back to X's "About this account". Tap a badge for account details and settings. Posts can be shared as images. |  |
+| [Show posts blocked by local regulations](#show-posts-blocked-by-local-regulations) | Shows posts X hides in your country like any other post, with X's own media viewer and downloads. Blocked posts, and profiles that seem to miss posts, are loaded from FxTwitter or VxTwitter. These third-party services then see the post's or profile's ID and your IP address. Works with X in English. |  |
 
 </details>
 

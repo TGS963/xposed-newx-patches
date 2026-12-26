@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.util.Log;
 
+import java.io.File;
 import java.util.List;
 import java.util.Map;
 
@@ -198,6 +199,101 @@ public final class Hooks {
         return Placeholders.quote(user, post, modifier, composer);
     }
 
+    /** Made when X's first answer comes, and only with the patch that calls {@link #onAnswer}. */
+    private static final class Answers {
+        static final PostServices SERVICES = new PostServices(new PostStore(() -> {
+            Application a = app;
+            return a != null ? new File(a.getCacheDir(), "xposed-posts") : null;
+        }), PostServices::download);
+        static final BlockedAnswers INSTANCE = new BlockedAnswers(SERVICES, Bookmarks.INSTANCE);
+    }
+
+    /**
+     * Called with X's answer (okhttp3.Response) to every GraphQL request, on the thread that
+     * loaded it, before X reads it. Returns the answer X reads: with withheld posts put back
+     * in, or the same content as before.
+     */
+    public static Object onAnswer(Object response) {
+        String path;
+        try {
+            path = ModelBridge.answerPath(response);
+            if (path == null || !path.contains("/graphql/")) return response;
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to read an answer's address", t);
+            return response;
+        }
+        // An answer can be read only once, so from here on X always gets a copy.
+        String body;
+        try {
+            body = ModelBridge.answerText(response);
+        } catch (Throwable t) {
+            Log.w(TAG, "An answer was cut off: " + t.getClass().getSimpleName());
+            return ModelBridge.answerWith(response, "");
+        }
+        String changed = null;
+        try {
+            Bookmarks.INSTANCE.answered(path, body);
+            changed = Answers.INSTANCE.rewrite(path, body);
+        } catch (Throwable t) {
+            // The message can quote the answer, so only the kind of failure is logged.
+            Log.e(TAG, "Failed to put withheld posts back: " + t.getClass().getSimpleName());
+        }
+        return ModelBridge.answerWith(response, changed != null ? changed : body);
+    }
+
+    /** Called with each post X reads from its own database. Returns the post to use. */
+    public static Object onSavedPost(Object post) {
+        if (savedPostsBroken) return post;
+        try {
+            return SavedPosts.restore(post, Answers.INSTANCE);
+        } catch (Throwable t) {
+            savedPostsBroken = true;
+            Log.e(TAG, "Saved withheld posts are unavailable: " + t.getClass().getSimpleName());
+            return post;
+        }
+    }
+
+    /** Called when X opens the database it saves posts in. */
+    public static void onPostsDatabase(Object database) {
+        PostsDatabase.add(database);
+    }
+
+    private static volatile boolean savedPostsBroken;
+
+    static PostServices postServices() {
+        return Answers.SERVICES;
+    }
+
+    /** Null before X's Application starts. */
+    static Application app() {
+        return app;
+    }
+
+    /** Called when X makes an item for a post it can't show, with the post's id and its notice's message. */
+    public static void onUnavailablePost(Object id, Object message) {
+        BlockedPosts.onUnavailable(id, message);
+    }
+
+    /**
+     * Called at the start of X's notice for posts it can't show, with its message, modifier and
+     * the composer. True when it drew the post instead, so the notice must not be drawn.
+     */
+    public static boolean onNotice(Object message, Object modifier, Object composer) {
+        return BlockedPosts.draw(message, modifier, composer);
+    }
+
+    /**
+     * Called for a timeline row whose post X's answer left out. True to keep the row as an
+     * unavailable post with this id and {@link #missingPostMessage}, instead of skipping it.
+     */
+    public static boolean onMissingPost(String id) {
+        return BlockedPost.isPostId(id);
+    }
+
+    public static String missingPostMessage() {
+        return BlockedPost.MISSING;
+    }
+
     /**
      * Called at the start of a person row in people lists (Followers, Following, search,
      * Who to follow) with the account and the row's modifier. Returns the modifier to use;
@@ -254,10 +350,20 @@ public final class Hooks {
      */
     public static void beginVariables(Object operation) {
         ProfileInfo.begin(operation);
+        try {
+            Bookmarks.INSTANCE.begin(ModelBridge.operationName(operation));
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to read an operation's name", t);
+        }
     }
 
     /** The variables JSON of a request, with profile info included when {@link ProfileInfo} wants it. */
     public static String variablesJson(String json) {
+        try {
+            Bookmarks.INSTANCE.variables(json);
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to note a bookmark: " + t.getClass().getSimpleName());
+        }
         try {
             return ProfileInfo.json(json);
         } catch (Throwable t) {

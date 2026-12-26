@@ -27,7 +27,7 @@ final class CloudCache {
     static final int BATCH_SIZE = 100;
 
     private static final String API_URL = "https://x-posed-cache.xaitax.workers.dev";
-    private static final String USER_AGENT = "xposed-patches/1.0 (Morphe; X for Android)";
+    static final String USER_AGENT = "xposed-patches/1.0 (Morphe; X for Android)";
     private static final int TIMEOUT_MS = 5000;
     private static final long MAX_AGE_MS = TimeUnit.DAYS.toMillis(60); // Same as Lookup.FRESH_MS.
     private static final long FAILURE_COOLDOWN_MS = TimeUnit.MINUTES.toMillis(2);
