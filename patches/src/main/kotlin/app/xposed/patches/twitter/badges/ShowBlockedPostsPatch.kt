@@ -54,6 +54,12 @@ private object GraphqlCallFingerprint : Fingerprint(
     strings = listOf("Failed to execute GraphQL http network request"),
 )
 
+/** The class that reads and writes X's saved posts, made with the database (Room) they are in. */
+private object PostDaoFingerprint : Fingerprint(
+    parameters = listOf("Ljava/util/List;"),
+    strings = listOf("SELECT * FROM posts WHERE id IN ("),
+)
+
 private const val RESPONSE = "Lokhttp3/Response;"
 
 /** `AndroidView(factory, modifier, update, composer, changed, default)`. */
@@ -109,6 +115,7 @@ val showBlockedPostsPatch = bytecodePatch(
         }
 
         hookAnswers()
+        hookPostsDatabase()
         writeAndroidView()
         // (message, cta, onLink, modifier, onClick, composer, changed)
         noticeMatch.method.apply {
@@ -130,6 +137,46 @@ val showBlockedPostsPatch = bytecodePatch(
 
         keepMissingPosts(idType, richText)
     }
+}
+
+/** Gives the extension X's post database, to change a row there: that makes X read it again. */
+private fun BytecodePatchContext.hookPostsDatabase() {
+    val constructor = PostDaoFingerprint.matchSingle().classDef.methods.filter { it.name == "<init>" }.single("post DAO constructor")
+    val database = constructor.parameterTypes.map { it.toString() }.single("post DAO constructor parameter")
+    fun method(name: String, parameters: List<String> = emptyList()): Method =
+        classDefBy(database).methods.filter { it.name == name && it.parameterTypes.map(CharSequence::toString) == parameters }
+            .single("$database->$name")
+    val begin = method("beginTransaction")
+    val commit = method("setTransactionSuccessful")
+    val end = method("endTransaction")
+    val compile = method("compileStatement", listOf(STRING))
+    val run = classDefBy(compile.returnType).methods.filter { it.name == "executeUpdateDelete" && it.parameterTypes.isEmpty() }
+        .single("executeUpdateDelete")
+    requirePublic(database, begin, commit, end, compile, compile.returnType, run)
+
+    mapOf("databaseBegin" to begin, "databaseCommit" to commit, "databaseEnd" to end).forEach { (stub, method) ->
+        replaceStub(
+            MODEL_BRIDGE_CLASS, stub, 0,
+            """
+            check-cast p0, $database
+            invoke-virtual { p0 }, ${method.descriptor}
+            return-void
+            """,
+        )
+    }
+    replaceStub(
+        MODEL_BRIDGE_CLASS, "databaseRun", 1,
+        """
+        check-cast p0, $database
+        invoke-virtual { p0, p1 }, ${compile.descriptor}
+        move-result-object v0
+        invoke-interface { v0 }, ${run.descriptor}
+        check-cast v0, Ljava/io/Closeable;
+        invoke-interface { v0 }, Ljava/io/Closeable;->close()V
+        return-void
+        """,
+    )
+    constructor.addInstructions(0, "invoke-static { ${constructor.parameterRegister(0)} }, $HOOKS_CLASS->onPostsDatabase(Ljava/lang/Object;)V")
 }
 
 /**

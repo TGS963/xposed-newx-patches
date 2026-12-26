@@ -6,14 +6,15 @@ import org.json.JSONObject;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Withheld posts in X's own database. X saves each timeline and draws it from there, so a post
  * that was saved as unavailable, before this patch or because its lookup was slow, would stay
  * so. When X reads one, it gets the real post instead, made from a kept copy by X's own reader.
- * Without a copy the post is loaded, and appears the next time X reads the timeline. Thread-safe.
+ * Without a copy the post is loaded, and then X is made to read it again. Thread-safe.
  */
 final class SavedPosts {
     private static final class Saved {
@@ -22,9 +23,12 @@ final class SavedPosts {
         Object model;
         boolean bookmarked, loading, checked;
         long failedAt;
+        int failures;
     }
 
     private static final int MAX = 300;
+    /** How long after each failure a post is tried again. After that, only when X reads it again. */
+    private static final long[] RETRIES_MS = {10_000, 35_000, 120_000};
     private static final long RETRY_MS = 30_000;
 
     // Guarded by itself, and so is every Saved in it.
@@ -34,13 +38,30 @@ final class SavedPosts {
             return size() > MAX && !eldest.getValue().loading;
         }
     };
-    private static final ExecutorService io = Executors.newFixedThreadPool(4, r -> {
+    private static final ScheduledExecutorService io = Executors.newScheduledThreadPool(4, r -> {
         Thread t = new Thread(r, "xposed-saved-posts");
         t.setDaemon(true);
         return t;
     });
 
     private SavedPosts() {
+    }
+
+    /** Whether X read this post from its database and will draw it itself once it is loaded. */
+    static boolean isSaved(String id) {
+        synchronized (entries) {
+            return entries.containsKey(id);
+        }
+    }
+
+    /** The post was loaded elsewhere, so a saved row of it can now be drawn by X. */
+    static void loaded(String id) {
+        synchronized (entries) {
+            Saved e = entries.get(id);
+            if (e == null) return;
+            e.checked = false;
+        }
+        PostsDatabase.redraw(id);
     }
 
     /** The post to use for one X read from its database. */
@@ -77,6 +98,13 @@ final class SavedPosts {
     }
 
     private static void load(Saved e, String id, boolean silent, BlockedAnswers answers) {
+        synchronized (entries) {
+            // Loaded elsewhere before this retry.
+            if (e.results != null) {
+                e.loading = false;
+                return;
+            }
+        }
         JSONObject results = null;
         try {
             JSONObject post = answers.post(id);
@@ -87,9 +115,17 @@ final class SavedPosts {
             Log.w(Hooks.TAG, "Couldn't load a saved post: " + ex.getClass().getSimpleName());
         }
         synchronized (entries) {
-            e.loading = false;
             e.results = results;
-            if (results == null) e.failedAt = System.currentTimeMillis();
+            if (results == null) {
+                e.failedAt = System.currentTimeMillis();
+                if (e.failures < RETRIES_MS.length) {
+                    // Still counts as loading, so X's reads don't start another try.
+                    io.schedule(() -> load(e, id, silent, answers), RETRIES_MS[e.failures++], TimeUnit.MILLISECONDS);
+                    return;
+                }
+            }
+            e.loading = false;
         }
+        if (results != null) PostsDatabase.redraw(id);
     }
 }

@@ -253,6 +253,11 @@ public final class Hooks {
         }
     }
 
+    /** Called when X opens the database it saves posts in. */
+    public static void onPostsDatabase(Object database) {
+        PostsDatabase.add(database);
+    }
+
     private static volatile boolean savedPostsBroken;
 
     static PostServices postServices() {

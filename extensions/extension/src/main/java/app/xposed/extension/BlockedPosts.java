@@ -139,6 +139,7 @@ final class BlockedPosts {
             Result result = request(postId);
             main.post(() -> {
                 results.put(postId, result);
+                if (result.post != null) SavedPosts.loaded(postId);
                 List<Callback> done = pending.remove(postId);
                 if (done != null) for (Callback c : done) c.onPost(result);
             });

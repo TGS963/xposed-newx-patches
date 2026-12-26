@@ -351,4 +351,22 @@ public final class ModelBridge {
     static Object postFromAnswer(String json) {
         throw new UnsupportedOperationException();
     }
+
+    // X's post database, an androidx.room.RoomDatabase. Not on the main thread.
+
+    static void databaseBegin(Object database) {
+        throw new UnsupportedOperationException();
+    }
+
+    static void databaseRun(Object database, String sql) {
+        throw new UnsupportedOperationException();
+    }
+
+    static void databaseCommit(Object database) {
+        throw new UnsupportedOperationException();
+    }
+
+    static void databaseEnd(Object database) {
+        throw new UnsupportedOperationException();
+    }
 }

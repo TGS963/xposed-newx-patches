@@ -6,6 +6,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,6 +24,9 @@ final class BlockedPostView extends LinearLayout {
     private final Ui ui;
     private String postId;
     private boolean missing;
+    private static final long X_DRAWS_MS = 4_000;
+    /** Until when X has time to draw the loaded post itself, or 0 before it is loaded. */
+    private long xDrawsUntil;
     /** Whether this row shows its final content, so binding it again changes nothing. */
     private boolean done;
 
@@ -36,6 +40,7 @@ final class BlockedPostView extends LinearLayout {
     void bind(String id, boolean isMissing) {
         if (id.equals(postId) && done) return;
         boolean same = id.equals(postId);
+        if (!same) xDrawsUntil = 0;
         postId = id;
         missing = isMissing;
         BlockedPosts.Result known = BlockedPosts.known(id);
@@ -48,17 +53,39 @@ final class BlockedPostView extends LinearLayout {
 
     private void load() {
         done = false;
-        removeAllViews();
-        // A missing post may turn out not to be ours to show, so it takes no room until it is.
-        setVisibility(missing ? GONE : VISIBLE);
-        if (!missing) add(ui.text("Loading blocked post\u2026", 15, false, ui.secondary), 0);
+        showLoading();
         String wanted = postId;
         BlockedPosts.load(wanted, result -> {
             if (wanted.equals(postId)) show(result);
         });
     }
 
+    private void showLoading() {
+        removeAllViews();
+        // A missing post may turn out not to be ours to show, so it takes no room until it is.
+        setVisibility(missing ? GONE : VISIBLE);
+        if (!missing) add(ui.text("Loading blocked post\u2026", 15, false, ui.secondary), 0);
+    }
+
+    /** True while X gets time to draw the post in place of this view, which is for when it can't. */
+    private boolean leaveToX(BlockedPosts.Result result) {
+        if (result.post == null || missing && !result.post.sensitive || !SavedPosts.isSaved(postId)) return false;
+        long now = SystemClock.uptimeMillis();
+        if (xDrawsUntil == 0) {
+            xDrawsUntil = now + X_DRAWS_MS;
+            String wanted = postId;
+            postDelayed(() -> {
+                if (wanted.equals(postId) && !done) show(result);
+            }, X_DRAWS_MS);
+        }
+        return now < xDrawsUntil;
+    }
+
     private void show(BlockedPosts.Result result) {
+        if (leaveToX(result)) {
+            showLoading();
+            return;
+        }
         removeAllViews();
         done = result.post != null;
         // X also leaves out posts for other reasons, such as deletion; only sensitive ones are shown.
@@ -82,7 +109,7 @@ final class BlockedPostView extends LinearLayout {
             add(ui.text("Quoted post", 13, false, ui.secondary), 12);
             addPost(result.post.quote, 4);
         }
-        add(ui.text("Blocked by X in your country \u00B7 from VxTwitter", 13, false, ui.secondary), 10);
+        add(ui.text("Blocked by X in your country \u00B7 from FxTwitter or VxTwitter", 13, false, ui.secondary), 10);
     }
 
     private void add(View view, int topDp) {

@@ -214,6 +214,8 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   The static method `(Map, row, int, Set)` that reads a saved post has its result replaced at each
   call: `SavedPosts` gives the real post, made from kept JSON by X's own reader and mapper
   (`ModelBridge.postFromAnswer`, with Apollo's empty scalar adapters).
+- When a saved post is loaded later, `PostsDatabase` adds a millisecond to its row's time through
+  X's own Room database. X's timelines watch that table, so they read the post again and draw it.
 - `PostServices` asks FxTwitter's `/2/thread/<id>` first. Its `/status/<id>` is slower and often
   times out, and so does the full list `/statuses`, which pages don't wait for after it failed.
   VxTwitter refuses requests for up to an hour after about 20 in a row, so it is only the backup,
