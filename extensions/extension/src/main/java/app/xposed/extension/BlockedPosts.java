@@ -38,7 +38,6 @@ final class BlockedPosts {
         }
     }
 
-    private static final String API = "https://api.vxtwitter.com/status/";
     /** Failures are tried again after this long, when their row is drawn again. */
     private static final long RETRY_MS = 60_000;
 
@@ -148,12 +147,15 @@ final class BlockedPosts {
 
     private static Result request(String postId) {
         try {
-            BlockedPost post = BlockedPost.parse(PostServices.download(API + postId), postId);
-            return new Result(post, post == null ? "VxTwitter doesn't have this post." : null);
+            BlockedPost post = BlockedPost.parse(Hooks.postServices().answer(postId).toString(), postId);
+            return new Result(post, post == null ? "FxTwitter and VxTwitter don't have this post." : null);
         } catch (Exception e) {
             // The message can name the post, so only the kind of failure is logged.
             Log.w(Hooks.TAG, "Couldn't load a blocked post: " + e.getClass().getSimpleName());
-            return new Result(null, "VxTwitter couldn't load this post.");
+            if (e instanceof PostServices.Refused && ((PostServices.Refused) e).code == 429) {
+                return new Result(null, "The services that have it get too many requests right now. Try again later.");
+            }
+            return new Result(null, "FxTwitter and VxTwitter couldn't load this post.");
         }
     }
 

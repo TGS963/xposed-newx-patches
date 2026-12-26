@@ -214,6 +214,10 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   The static method `(Map, row, int, Set)` that reads a saved post has its result replaced at each
   call: `SavedPosts` gives the real post, made from kept JSON by X's own reader and mapper
   (`ModelBridge.postFromAnswer`, with Apollo's empty scalar adapters).
+- `PostServices` asks FxTwitter's `/2/thread/<id>` first. Its `/status/<id>` is slower and often
+  times out, and so does the full list `/statuses`, which pages don't wait for after it failed.
+  VxTwitter refuses requests for up to an hour after about 20 in a row, so it is only the backup,
+  and `PostStore` keeps every answer on the phone.
 - X's bookmark request needs only the post's id. `Bookmarks` remembers it, as later answers don't say.
 - The rest is the fallback, for posts that couldn't be loaded in time:
 - The notice calls `Hooks.onNotice(message, modifier, composer)` at entry. For a remembered message

@@ -10,11 +10,11 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * Puts withheld posts back into X's GraphQL answers before X reads them, so X draws them like
@@ -23,8 +23,11 @@ import java.util.regex.Pattern;
  */
 final class BlockedAnswers {
     interface Source {
-        /** Posts by id, in X's format. Leaves out what it can't get in time. */
-        Map<String, JSONObject> posts(Collection<String> ids, XPost.Accounts seen);
+        /** Posts by id, in X's format. Leaves out what it can't get in time, which is shorter for [silent] ones. */
+        Map<String, JSONObject> posts(Collection<String> ids, Set<String> silent, XPost.Accounts seen);
+
+        /** The post when it needs no request, else null. */
+        JSONObject kept(String id, XPost.Accounts seen);
 
         /**
          * An account's posts as FxTwitter lists them, back to [oldest] when there is time for it.
@@ -47,13 +50,13 @@ final class BlockedAnswers {
     private static final String POSTS = "UserWithProfileTweetsQueryV2", ORIGINALS = "UserProfileOriginalsTimelineQuery",
             REPOSTS = "UserProfileRepostsTimelineQuery", MEDIA = "UserProfileMediaTimelineQuery",
             PHOTOS = "UserProfilePhotosTimelineQuery", VIDEOS = "UserProfileVideosTimelineQuery";
-    /** A row, repost or quote whose post is left out without a notice. */
-    private static final Pattern EMPTY = Pattern.compile("\"(?:tweet_results|repostedStatusResults|quotedPostResults)\":\\{[^{}]*\\}");
+    /** A row, repost or quote. */
+    private static final String[] POST_KEYS = {"tweet_results", "repostedStatusResults", "quotedPostResults"};
     /** Rows are numbered one apart. They are spread by this much, which leaves places between them. */
     private static final long SPREAD = 1000, BLOCK = 10_000_000;
     /** X asks for about 20 posts at once; a page this much shorter had posts taken out. */
     private static final int SHORT_PAGE = 12;
-    private static final int MAX_ADDED = 60, MAX_POSTS = 40;
+    private static final int MAX_ADDED = 60, MAX_POSTS = 40, MAX_SILENT = 10;
 
     private final Source source;
     private final Marks marks;
@@ -81,7 +84,7 @@ final class BlockedAnswers {
         if (path == null || body == null || !path.contains("/graphql/")) return null;
         String query = path.substring(path.lastIndexOf('/') + 1);
         boolean profile = isProfile(query);
-        if (!profile && !isWithheld(body) && !EMPTY.matcher(body).find()) return null;
+        if (!profile && !isWithheld(body) && !hasEmpty(body)) return null;
         JSONObject root = new JSONObject(body);
         List<Hole> holes = new ArrayList<>();
         visit(root, holes, 0);
@@ -96,6 +99,20 @@ final class BlockedAnswers {
 
     private static boolean isGrid(String query) {
         return query.equals(MEDIA) || query.equals(PHOTOS) || query.equals(VIDEOS);
+    }
+
+    /** Whether a post is left out without a notice. Runs on every answer, so without a regex. */
+    static boolean hasEmpty(String body) {
+        for (String key : POST_KEYS) {
+            String start = '"' + key + "\":{";
+            for (int at = body.indexOf(start); at >= 0; at = body.indexOf(start, at)) {
+                at += start.length();
+                char c = 0;
+                while (at < body.length() && (c = body.charAt(at)) != '{' && c != '}') at++;
+                if (c == '}') return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isWithheld(String text) {
@@ -164,7 +181,12 @@ final class BlockedAnswers {
 
     /** One withheld post in X's format, or null when it can't be found in time. */
     JSONObject post(String id) {
-        return source.posts(Collections.singleton(id), this::account).get(id);
+        return source.posts(Collections.singleton(id), Collections.emptySet(), this::account).get(id);
+    }
+
+    /** The same without a request, or null. */
+    JSONObject kept(String id) {
+        return source.kept(id, this::account);
     }
 
     /** Sets whether a post, or the one it reposts, shows as bookmarked. */
@@ -186,9 +208,11 @@ final class BlockedAnswers {
     /** [bookmarks]: the answer is the user's own list of bookmarks. */
     private boolean fill(List<Hole> holes, boolean bookmarks) throws JSONException {
         if (holes.isEmpty()) return false;
-        Set<String> ids = new java.util.LinkedHashSet<>();
-        for (Hole h : holes) if (ids.size() < MAX_POSTS) ids.add(h.id);
-        Map<String, JSONObject> posts = source.posts(ids, this::account);
+        Set<String> ids = new LinkedHashSet<>(), silent = new HashSet<>();
+        for (Hole h : holes) if (!h.silent && ids.size() < MAX_POSTS) ids.add(h.id);
+        // After the others, and fewer: most are deleted posts, and the service answers only so many.
+        for (Hole h : holes) if (h.silent && silent.size() < MAX_SILENT && ids.add(h.id)) silent.add(h.id);
+        Map<String, JSONObject> posts = source.posts(ids, silent, this::account);
         boolean changed = false;
         for (Hole h : holes) {
             JSONObject post = posts.get(h.id);

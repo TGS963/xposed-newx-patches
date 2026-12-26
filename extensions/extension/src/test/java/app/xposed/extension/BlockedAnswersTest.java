@@ -29,7 +29,7 @@ public class BlockedAnswersTest {
         int profiles;
 
         @Override
-        public Map<String, JSONObject> posts(Collection<String> ids, XPost.Accounts seen) {
+        public Map<String, JSONObject> posts(Collection<String> ids, java.util.Set<String> silent, XPost.Accounts seen) {
             Map<String, JSONObject> found = new HashMap<>();
             try {
                 for (String id : ids) {
@@ -37,7 +37,7 @@ public class BlockedAnswersTest {
                     found.put(id, XPost.fromVx(vx.get(id), id, handle -> {
                         JSONObject user = seen.find(handle);
                         try {
-                            return user != null ? user : XPost.vxUser(new JSONObject().put("id", 77).put("screen_name", handle).put("name", "N"));
+                            return user != null ? user : XPost.fxUser(new JSONObject().put("id", "77").put("screen_name", handle).put("name", "N"), h -> null);
                         } catch (Exception e) {
                             throw new AssertionError(e);
                         }
@@ -47,6 +47,11 @@ public class BlockedAnswersTest {
                 throw new AssertionError(e);
             }
             return found;
+        }
+
+        @Override
+        public JSONObject kept(String id, XPost.Accounts seen) {
+            return posts(java.util.Collections.singleton(id), java.util.Collections.emptySet(), seen).get(id);
         }
 
         @Override

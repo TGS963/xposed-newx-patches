@@ -29,6 +29,35 @@ final class XPost {
     private XPost() {
     }
 
+    /** Whether a service's answer is this post. */
+    static boolean isAbout(JSONObject o, String id) {
+        return id.equals(o.optString("tweetID")) || id.equals(o.optString("id"));
+    }
+
+    /** A post from either service's answer for this id, or null when it is unusable. */
+    static JSONObject from(JSONObject o, String id, Accounts accounts) throws JSONException {
+        return o.has("tweetID") ? fromVx(o, id, accounts) : isAbout(o, id) ? fromFx(o, accounts) : null;
+    }
+
+    /** What {@link BlockedPost} reads of an answer, in VxTwitter's format. */
+    static JSONObject toVx(JSONObject o) throws JSONException {
+        JSONObject author = o.optJSONObject("author"), holder = o.optJSONObject("media"), quoted = o.optJSONObject("quote");
+        if (o.has("tweetID") || author == null) return o;
+        JSONArray media = new JSONArray(), all = holder != null ? holder.optJSONArray("all") : null;
+        for (int i = 0; all != null && i < all.length(); i++) {
+            JSONObject m = all.optJSONObject(i);
+            if (m == null) continue;
+            String type = m.optString("type");
+            media.put(new JSONObject().put("type", type.equals("photo") ? "image" : type).put("url", m.optString("url"))
+                    .put("thumbnail_url", m.optString("thumbnail_url")).put("altText", string(m, "altText"))
+                    .put("size", new JSONObject().put("width", m.optInt("width")).put("height", m.optInt("height"))));
+        }
+        JSONObject vx = new JSONObject().put("tweetID", o.optString("id")).put("user_name", string(author, "name"))
+                .put("user_screen_name", author.optString("screen_name")).put("user_profile_image_url", author.optString("avatar_url"))
+                .put("text", string(o, "text")).put("possibly_sensitive", o.optBoolean("possibly_sensitive")).put("media_extended", media);
+        return quoted != null ? vx.put("qrt", toVx(quoted)) : vx;
+    }
+
     /** A post from VxTwitter's answer for this id, or null when it is unusable. */
     static JSONObject fromVx(JSONObject o, String id, Accounts accounts) throws JSONException {
         return id.equals(o.optString("tweetID")) ? vx(o, accounts, true) : null;
@@ -70,13 +99,6 @@ final class XPost {
         }
         return tweet;
     }
-
-    /** An account from VxTwitter, or null. */
-    static JSONObject vxUser(JSONObject o) throws JSONException {
-        return user(o.optString("id"), o.optString("screen_name"), string(o, "name"), o.optString("profile_image_url"),
-                o.optLong("followers_count"), o.optLong("following_count"), false);
-    }
-
     /** A post from a FxTwitter list. For a repost this is the original post. Null when unusable. */
     static JSONObject fromFx(JSONObject o, Accounts accounts) throws JSONException {
         return fx(o, accounts, true);

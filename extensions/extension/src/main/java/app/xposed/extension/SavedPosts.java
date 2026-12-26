@@ -1,14 +1,9 @@
 package app.xposed.extension;
 
-import android.content.Context;
 import android.util.Log;
 
 import org.json.JSONObject;
 
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -25,11 +20,11 @@ final class SavedPosts {
         /** The post in X's format, or null while it isn't loaded. */
         JSONObject results;
         Object model;
-        boolean bookmarked, loading, checkedDisk;
+        boolean bookmarked, loading, checked;
         long failedAt;
     }
 
-    private static final int MAX = 300, MAX_FILES = 500;
+    private static final int MAX = 300;
     private static final long RETRY_MS = 30_000;
 
     // Guarded by itself, and so is every Saved in it.
@@ -60,9 +55,10 @@ final class SavedPosts {
         synchronized (entries) {
             Saved e = entries.get(id);
             if (e == null) entries.put(id, e = new Saved());
-            if (e.results == null && !e.checkedDisk) {
-                e.checkedDisk = true;
-                e.results = read(id);
+            if (e.results == null && !e.checked) {
+                e.checked = true;
+                JSONObject kept = answers.kept(id);
+                if (kept != null && (!silent || XPost.isSensitive(kept))) e.results = XPost.results(kept);
             }
             if (e.results != null) {
                 if (e.model == null || e.bookmarked != bookmarked) {
@@ -86,7 +82,6 @@ final class SavedPosts {
             JSONObject post = answers.post(id);
             if (post != null && (!silent || XPost.isSensitive(post))) {
                 results = XPost.results(post);
-                write(id, results.toString());
             }
         } catch (Exception ex) {
             Log.w(Hooks.TAG, "Couldn't load a saved post: " + ex.getClass().getSimpleName());
@@ -95,36 +90,6 @@ final class SavedPosts {
             e.loading = false;
             e.results = results;
             if (results == null) e.failedAt = System.currentTimeMillis();
-        }
-    }
-
-    private static File folder() {
-        Context c = Hooks.app();
-        return c != null ? new File(c.getCacheDir(), "xposed-posts") : null;
-    }
-
-    private static JSONObject read(String id) {
-        try {
-            File file = new File(folder(), id + ".json");
-            return file.isFile() ? new JSONObject(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)) : null;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static synchronized void write(String id, String json) {
-        File folder = folder();
-        if (folder == null || !folder.isDirectory() && !folder.mkdirs()) return;
-        try {
-            File part = new File(folder, id + ".part");
-            Files.write(part.toPath(), json.getBytes(StandardCharsets.UTF_8));
-            if (!part.renameTo(new File(folder, id + ".json"))) part.delete();
-            File[] files = folder.listFiles();
-            if (files == null || files.length <= MAX_FILES) return;
-            Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
-            for (int i = 0; i < files.length - MAX_FILES * 4 / 5; i++) files[i].delete();
-        } catch (Exception e) {
-            // Loaded again next time.
         }
     }
 }

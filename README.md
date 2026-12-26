@@ -125,13 +125,13 @@ loads profile pictures and affiliation badges from X's image server (`pbs.twimg.
 keeps them in memory only. Card images are made on the device. Copy and Share hand them to
 other apps through X's own file provider; Save adds them to Pictures/X-Posed.
 
-With "Show posts blocked by local regulations" selected, VxTwitter (`api.vxtwitter.com`) gets the
-ID of each blocked post X sends and its author's handle. FxTwitter (`api.fxtwitter.com`) gets the
-account ID of profiles you open that seem to miss posts: ones with sensitive posts, or with few
-posts on a page. Both are third-party services that also see your IP address. Your X session is
+With "Show posts blocked by local regulations" selected, FxTwitter (`api.fxtwitter.com`) gets the
+ID of each blocked post X sends, and the account ID of profiles you open that seem to miss posts:
+ones with sensitive posts, or with few posts on a page. VxTwitter (`api.vxtwitter.com`) gets the
+IDs of posts FxTwitter doesn't give, and FxTwitter then gets their authors' handles. Both are third-party services that also see your IP address. Your X session is
 never sent there. Pictures and videos load from X's own media servers. X's app keeps these posts
-in its own timeline cache, like any other post, and the patch keeps up to 500 of them, and which
-ones you bookmarked, on your phone.
+in its own timeline cache, like any other post, and the patch keeps up to 1,000 lookups for
+up to 30 days, and which posts you bookmarked, on your phone.
 
 Post cards use only what X already loaded for the post. The photos on them load from X's
 image server. "Open in X" opens X's own composer and posts nothing by itself.

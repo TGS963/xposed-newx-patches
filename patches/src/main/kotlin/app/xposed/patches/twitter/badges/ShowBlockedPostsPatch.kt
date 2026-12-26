@@ -78,7 +78,7 @@ private object AndroidViewFingerprint : Fingerprint(
 val showBlockedPostsPatch = bytecodePatch(
     name = "Show posts blocked by local regulations",
     description = "Shows posts X hides in your country like any other post, with X's own media viewer and downloads. " +
-        "Blocked posts are loaded from VxTwitter, and profiles that seem to miss posts from FxTwitter. These " +
+        "Blocked posts, and profiles that seem to miss posts, are loaded from FxTwitter or VxTwitter. These " +
         "third-party services then see the post's or profile's ID and your IP address. Works with X in English.",
     default = false,
 ) {

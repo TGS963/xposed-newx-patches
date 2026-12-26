@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.util.Log;
 
+import java.io.File;
 import java.util.List;
 import java.util.Map;
 
@@ -200,7 +201,11 @@ public final class Hooks {
 
     /** Made when X's first answer comes, and only with the patch that calls {@link #onAnswer}. */
     private static final class Answers {
-        static final BlockedAnswers INSTANCE = new BlockedAnswers(new PostServices(), Bookmarks.INSTANCE);
+        static final PostServices SERVICES = new PostServices(new PostStore(() -> {
+            Application a = app;
+            return a != null ? new File(a.getCacheDir(), "xposed-posts") : null;
+        }), PostServices::download);
+        static final BlockedAnswers INSTANCE = new BlockedAnswers(SERVICES, Bookmarks.INSTANCE);
     }
 
     /**
@@ -249,6 +254,10 @@ public final class Hooks {
     }
 
     private static volatile boolean savedPostsBroken;
+
+    static PostServices postServices() {
+        return Answers.SERVICES;
+    }
 
     /** Null before X's Application starts. */
     static Application app() {
