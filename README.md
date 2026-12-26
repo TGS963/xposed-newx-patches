@@ -139,7 +139,7 @@ image server. "Open in X" opens X's own composer and posts nothing by itself.
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v5.2.0-dev.4](https://github.com/TGS963/xposed-newx-patches/releases/tag/v5.2.0-dev.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v5.2.0-dev.5](https://github.com/TGS963/xposed-newx-patches/releases/tag/v5.2.0-dev.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
 <details open>
 <summary>📦 NewX&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -147,7 +147,7 @@ image server. "Open in X" opens X's own composer and posts nothing by itself.
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Account location badges](#account-location-badges) | Shows X-Posed style country badges next to names, in profile and chat headers, and highlights or hides posts from chosen countries, without reporting passive engagement with them. Data comes from the X-Posed community cache, falling back to X's "About this account". Tap a badge for account details and settings. Posts can be shared as images. |  |
-| [Show posts blocked by local regulations](#show-posts-blocked-by-local-regulations) | Shows posts X hides in your country like any other post, with X's own media viewer and downloads. Blocked posts are loaded from VxTwitter, and profiles that seem to miss posts from FxTwitter. These third-party services then see the post's or profile's ID and your IP address. Works with X in English. |  |
+| [Show posts blocked by local regulations](#show-posts-blocked-by-local-regulations) | Shows posts X hides in your country like any other post, with X's own media viewer and downloads. Blocked posts, and profiles that seem to miss posts, are loaded from FxTwitter or VxTwitter. These third-party services then see the post's or profile's ID and your IP address. Works with X in English. |  |
 
 </details>
 

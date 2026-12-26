@@ -1,3 +1,9 @@
+## [5.2.0-dev.5](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.4...v5.2.0-dev.5) (2026-12-26)
+
+### ✨ New Features
+
+* load blocked posts faster, from FxTwitter first, and keep them on the phone ([25fdfa5](https://github.com/TGS963/xposed-newx-patches/commit/25fdfa5971cec28a14657351a7f86af9c9e15e22))
+
 ## [5.2.0-dev.4](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.3...v5.2.0-dev.4) (2026-12-25)
 
 ### ✨ New Features
