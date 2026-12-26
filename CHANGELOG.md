@@ -1,3 +1,9 @@
+## [5.2.0-dev.6](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.5...v5.2.0-dev.6) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* redraw blocked posts in X's own layout as soon as they load ([97f2a25](https://github.com/TGS963/xposed-newx-patches/commit/97f2a25dd06bbdc053081b922adbec89ce227484))
+
 ## [5.2.0-dev.5](https://github.com/TGS963/xposed-newx-patches/compare/v5.2.0-dev.4...v5.2.0-dev.5) (2026-12-26)
 
 ### ✨ New Features
